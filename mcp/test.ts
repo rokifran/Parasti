@@ -31,9 +31,17 @@ function getApiConfig() {
   };
 }
 
+// Login once; the rate limiter allows only 5 logins/min/IP, so the cleanup
+// loop must reuse the token instead of calling the login endpoint per page.
+let cachedApiToken: string | null = null;
+
 async function getApiToken(): Promise<string> {
+  if (cachedApiToken) return cachedApiToken;
   const cfg = getApiConfig();
-  if (cfg.token) return cfg.token;
+  if (cfg.token) {
+    cachedApiToken = cfg.token;
+    return cachedApiToken;
+  }
 
   const res = await fetch(`${cfg.url}/api/auth/login`, {
     method: 'POST',
@@ -44,7 +52,8 @@ async function getApiToken(): Promise<string> {
     throw new Error(`Cleanup login failed (${res.status}): ${await res.text()}`);
   }
   const data = (await res.json()) as { token: string };
-  return data.token;
+  cachedApiToken = data.token;
+  return cachedApiToken;
 }
 
 async function deletePagePermanently(pageId: string): Promise<void> {
@@ -444,6 +453,82 @@ This is a **subpage** created from a local \`.md\` file on disk.
   if (createdTaskId) {
     await callTool('delete_task', { id: createdTaskId });
   }
+
+  // 16e. update_page, update_block, delete_block, delete_page (soft)
+  console.log('\n[16e/17] Testing update_page / update_block / delete_block / delete_page...');
+  const scratchPageText = await callTool('import_markdown', {
+    title: `MCP Edit/Delete Scratch ${Date.now()}`,
+    markdown: '# Scratch Page\n\nFirst paragraph to delete.\n\n- [ ] Todo to edit\n',
+  });
+  const scratchPageId = extractId(scratchPageText);
+  if (!scratchPageId) throw new Error(`import_markdown did not return an ID: ${scratchPageText}`);
+  createdPageIds.push(scratchPageId);
+
+  const scratchPage = JSON.parse(await callTool('get_page', { pageId: scratchPageId }));
+  const scratchBlocks: any[] = scratchPage.blocks || [];
+  const paragraphBlock = scratchBlocks.find((b: any) => b.type === 'paragraph' && b.content.includes('First paragraph'));
+  const todoBlock = scratchBlocks.find((b: any) => b.type === 'todo');
+  if (!paragraphBlock || !todoBlock) {
+    throw new Error(`import_markdown did not produce the expected blocks: ${JSON.stringify(scratchBlocks)}`);
+  }
+
+  const updatedBlockText = await callTool('update_block', {
+    blockId: todoBlock.id,
+    content: 'Todo was edited by MCP',
+    checked: true,
+  });
+  if (!updatedBlockText.includes(todoBlock.id)) {
+    throw new Error(`update_block did not confirm the block: ${updatedBlockText}`);
+  }
+  const afterBlockEdit = JSON.parse(await callTool('get_page', { pageId: scratchPageId }));
+  const editedTodo = (afterBlockEdit.blocks || []).find((b: any) => b.id === todoBlock.id);
+  if (!editedTodo || editedTodo.checked !== true || editedTodo.content !== 'Todo was edited by MCP') {
+    throw new Error(`update_block did not persist: ${JSON.stringify(editedTodo)}`);
+  }
+
+  await callTool('delete_block', { blockId: paragraphBlock.id });
+  const afterBlockDelete = JSON.parse(await callTool('get_page', { pageId: scratchPageId }));
+  if ((afterBlockDelete.blocks || []).some((b: any) => b.id === paragraphBlock.id)) {
+    throw new Error('delete_block did not remove the paragraph');
+  }
+
+  const updatedPageText = await callTool('update_page', {
+    pageId: scratchPageId,
+    title: `MCP Edit/Delete Scratch (renamed)`,
+    icon: '📝',
+    fullWidth: true,
+    cover: '',
+    isFavorite: true,
+  });
+  if (!updatedPageText.includes('(renamed)')) {
+    throw new Error(`update_page did not report the new title: ${updatedPageText}`);
+  }
+  const afterPageEdit = JSON.parse(await callTool('get_page', { pageId: scratchPageId }));
+  if (
+    afterPageEdit.title !== 'MCP Edit/Delete Scratch (renamed)' ||
+    afterPageEdit.icon !== '📝' ||
+    afterPageEdit.full_width !== true ||
+    afterPageEdit.cover !== null ||
+    afterPageEdit.is_favorite !== true
+  ) {
+    throw new Error(`update_page did not persist: ${JSON.stringify({
+      title: afterPageEdit.title,
+      icon: afterPageEdit.icon,
+      full_width: afterPageEdit.full_width,
+      cover: afterPageEdit.cover,
+      is_favorite: afterPageEdit.is_favorite,
+    })}`);
+  }
+
+  let getDeletedFailed = false;
+  try {
+    await callTool('delete_page', { pageId: scratchPageId });
+    await callTool('get_page', { pageId: scratchPageId });
+  } catch (err: any) {
+    getDeletedFailed = String(err.message).includes('404');
+  }
+  if (!getDeletedFailed) throw new Error('delete_page (soft) did not take the page out of get_page');
+  console.log('[16e/17] update_page, update_block, delete_block and delete_page (soft) verified.');
 
   // 17. Remove the pages created by this run (cascade: subpages and uploads too)
   console.log('\n[17/17] Cleaning up test pages...');

@@ -1046,6 +1046,177 @@ server.tool(
   }
 );
 
+// Tool: update_page
+server.tool(
+  'update_page',
+  'Update a Parasti page: rename it, change its icon, toggle full-width, set or clear the cover, or favorite/unfavorite it. Partial update: only the fields you pass are changed. Moving a page is done with move_page.',
+  {
+    pageId: z.string().describe('ID of the page to update'),
+    title: z.string().optional().describe('New page title. Omit to keep the current one.'),
+    icon: z.string().max(32).optional().describe('New emoji or icon, max 32 characters. Omit to keep the current one.'),
+    fullWidth: z.boolean().optional().describe('Toggle the page layout between full width and normal. Omit to keep the current one.'),
+    cover: z.string().optional().describe('Cover image: a gradient/URL string. Pass an empty string to remove the cover. Omit to keep the current one.'),
+    isFavorite: z.boolean().optional().describe('Add to or remove from favorites. Omit to keep the current one.'),
+  },
+  async ({ pageId, title, icon, fullWidth, cover, isFavorite }) => {
+    try {
+      const body: Record<string, unknown> = {};
+      if (title !== undefined) body.title = title;
+      if (icon !== undefined) body.icon = icon;
+      if (fullWidth !== undefined) body.full_width = fullWidth;
+      if (cover !== undefined) body.cover = cover;
+      if (isFavorite !== undefined) body.is_favorite = isFavorite;
+
+      if (Object.keys(body).length === 0) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text',
+              text: 'Nothing to update: pass at least one of title, icon, fullWidth, cover, isFavorite.',
+            },
+          ],
+        };
+      }
+
+      const res = await apiRequest<{ page: any }>(`/api/pages/${encodeURIComponent(pageId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      });
+      const page = res.page;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Updated page "${page.title}" (ID: ${page.id}).\nView at: ${config.url}/page/${page.id}`,
+          },
+        ],
+      };
+    } catch (err: any) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to update page: ${err.message}` }],
+      };
+    }
+  }
+);
+
+// Tool: delete_page
+server.tool(
+  'delete_page',
+  'Delete a page. Default: soft delete — the page and all its sub-pages move to Trash and can be restored from the UI. With permanent=true: the page, sub-pages, blocks and uploaded files are gone forever. DESTRUKTIF dan permanen pada permanent=true. Hanya panggil setelah user mengkonfirmasi.',
+  {
+    pageId: z.string().describe('ID of the page to delete'),
+    permanent: z.boolean().optional().describe('Pass true for an irreversible delete that also removes sub-pages, blocks and files. Omit (or false) to move the page to Trash instead.'),
+  },
+  async ({ pageId, permanent }) => {
+    try {
+      const endpoint = permanent
+        ? `/api/pages/${encodeURIComponent(pageId)}/permanent`
+        : `/api/pages/${encodeURIComponent(pageId)}`;
+      const res = await apiRequest<{ success: boolean; deletedPages?: number; deletedFiles?: number }>(
+        endpoint,
+        { method: 'DELETE' }
+      );
+      const scope = permanent
+        ? `Permanently deleted page ${pageId} (+${(res.deletedPages || 1) - 1} sub-pages, ${res.deletedFiles || 0} files).`
+        : `Moved page ${pageId} (+${(res.deletedPages || 1) - 1} sub-pages) to Trash. Restore it from the UI if needed.`;
+      return {
+        content: [{ type: 'text', text: `${scope} Response: ${JSON.stringify(res)}` }],
+      };
+    } catch (err: any) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to delete page: ${err.message}` }],
+      };
+    }
+  }
+);
+
+// Tool: update_block
+server.tool(
+  'update_block',
+  'Update a single block: rewrite its content, change its type, check/uncheck a todo, set a code-block language, or replace its props. Partial update: only the fields you pass are changed.',
+  {
+    blockId: z.string().describe('ID of the block to update (run get_page to see block IDs)'),
+    content: z.string().optional().describe('New block content. For image/file blocks this is the file ID, not text. Omit to keep the current one.'),
+    type: z.string().optional().describe('New block type, e.g. paragraph, heading, todo, code, quote, divider, table, image, math, embed. Omit to keep the current one.'),
+    checked: z.boolean().optional().describe('Check or uncheck a todo block. Omit to keep the current one.'),
+    language: z.string().optional().describe('Language for a code block (e.g. "ts") or alt text for an image. Omit to keep the current one.'),
+    props: z.record(z.any()).optional().describe('Replaces the whole props object (e.g. caption, align, width), like the editor does. Omit to keep the current one.'),
+  },
+  async ({ blockId, content, type, checked, language, props }) => {
+    try {
+      const body: Record<string, unknown> = {};
+      if (content !== undefined) body.content = content;
+      if (type !== undefined) body.type = type;
+      if (checked !== undefined) body.checked = checked;
+      if (language !== undefined) body.language = language;
+      if (props !== undefined) body.props = props;
+
+      if (Object.keys(body).length === 0) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text',
+              text: 'Nothing to update: pass at least one of content, type, checked, language, props.',
+            },
+          ],
+        };
+      }
+
+      const res = await apiRequest<{ block: any }>(`/api/blocks/${encodeURIComponent(blockId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      });
+      const block = res.block;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Updated block ${block.id} (page ${block.page_id}): type ${block.type}`,
+          },
+        ],
+      };
+    } catch (err: any) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to update block: ${err.message}` }],
+      };
+    }
+  }
+);
+
+// Tool: delete_block
+server.tool(
+  'delete_block',
+  'Delete a single block permanently. For image/file blocks the uploaded file is also removed from storage when no other block references it. DESTRUKTIF dan permanen. Hanya panggil setelah user mengkonfirmasi.',
+  {
+    blockId: z.string().describe('ID of the block to delete (run get_page to see block IDs)'),
+  },
+  async ({ blockId }) => {
+    try {
+      const res = await apiRequest<{ success: boolean }>(`/api/blocks/${encodeURIComponent(blockId)}`, {
+        method: 'DELETE',
+      });
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Deleted block ${blockId}. Response: ${JSON.stringify(res)}`,
+          },
+        ],
+      };
+    } catch (err: any) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to delete block: ${err.message}` }],
+      };
+    }
+  }
+);
+
 // Tool: move_page
 server.tool(
   'move_page',

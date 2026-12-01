@@ -122,7 +122,7 @@ async function isDescendantBlock(db: D1Database, candidate: string, ancestor: st
 // null). Used in every route that returns a block to the frontend.
 function normalizeBlock(b: any): any {
   if (!b) return b;
-  return { ...b, collapsed: Boolean(b.collapsed), props: parseBlockProps(b.props) };
+  return { ...b, checked: Boolean(b.checked), collapsed: Boolean(b.collapsed), props: parseBlockProps(b.props) };
 }
 
 // Normalize a page read from D1: the 0/1 flags become booleans so the API

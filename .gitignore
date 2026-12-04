@@ -27,9 +27,11 @@ scripts/
 # Graphify knowledge graph output
 graphify-out/
 
-# Agent config
+# Agent / tool config
 .claude/
 .opencode/
+.omp/
+.code-review-graph/
 
 # OS / editor junk
 .DS_Store
@@ -37,3 +39,6 @@ Thumbs.db
 .vscode/
 .idea/
 .obsidian/
+
+# Agent tickets (local plans / progress)
+.ticket/

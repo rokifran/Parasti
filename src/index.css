@@ -5871,3 +5871,105 @@ svg {
   background: var(--bg-primary, #ffffff);
   border-top-color: rgba(0, 0, 0, 0.08);
 }
+
+/* ---- Notion export importer (reuses .import-modal-* shell) ---- */
+
+.notion-import-howto {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary, var(--muted, #9a9aa8));
+  line-height: 1.5;
+}
+
+.notion-import-pick {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.notion-import-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.notion-import-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #2e2e38);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary, var(--muted, #9a9aa8));
+}
+
+.notion-import-chip strong {
+  color: var(--text-primary, var(--fg, #e8e8ee));
+  font-size: 14px;
+}
+
+.notion-import-running {
+  padding: 18px 0 8px;
+}
+
+.notion-import-progress-text {
+  font-size: 13px;
+  margin-bottom: 10px;
+  color: var(--text-secondary, var(--muted, #9a9aa8));
+}
+
+.notion-import-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-color, #2e2e38);
+  overflow: hidden;
+}
+
+.notion-import-progress-inner {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent, #6c8cff);
+  transition: width 0.2s ease;
+}
+
+.notion-import-done {
+  padding-top: 4px;
+}
+
+.notion-import-failures {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(229, 72, 77, 0.35);
+  border-radius: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.notion-import-failures-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e5484d;
+  margin-bottom: 6px;
+}
+
+.notion-import-failures ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-secondary, var(--muted, #9a9aa8));
+}
+
+.notion-import-failures strong {
+  color: var(--text-primary, var(--fg, #e8e8ee));
+}
+
+[data-theme="light"] .notion-import-chip {
+  border-color: rgba(0, 0, 0, 0.12);
+}

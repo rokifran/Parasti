@@ -10,6 +10,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import { api } from '../api/client';
 import {
   DownloadIcon,
+  NotebookIcon,
   PlusIcon,
   ChevronLeftIcon,
   ChevronDownIcon,
@@ -37,6 +38,7 @@ import { ApiTokenModal } from './ApiTokenModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { AdminUsersModal } from './AdminUsersModal';
 import { ImportModal } from './ImportModal';
+import { ImportNotionModal } from './ImportNotionModal';
 import { LabelCreateModal } from './LabelCreateModal';
 import { LabelEditModal } from './LabelEditModal';
 import { NewPageModal, NewPageRequest } from './NewPageModal';
@@ -502,6 +504,7 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
   } = useSidebar();
   const { t } = useLanguage();
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [notionImportOpen, setNotionImportOpen] = useState(false);
   const [labelCreateOpen, setLabelCreateOpen] = useState(false);
   const [editingLabel, setEditingLabel] = useState<Label | null>(null);
   const [deletingLabel, setDeletingLabel] = useState<Label | null>(null);
@@ -699,6 +702,14 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
                   aria-label={t('sidebar.import')}
                 >
                   <DownloadIcon size={16} />
+                </button>
+                <button
+                  className="sidebar-btn"
+                  onClick={() => setNotionImportOpen(true)}
+                  title={t('sidebar.importNotion')}
+                  aria-label={t('sidebar.importNotion')}
+                >
+                  <NotebookIcon size={16} />
                 </button>
                 <button
                   className="sidebar-btn"
@@ -1162,6 +1173,12 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
           // Refresh so the new page shows up in the tree immediately.
           await refreshPages();
         }}
+      />
+
+      <ImportNotionModal
+        open={notionImportOpen}
+        onClose={() => setNotionImportOpen(false)}
+        onImported={refreshPages}
       />
 
       <LabelCreateModal

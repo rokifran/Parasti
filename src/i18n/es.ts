@@ -612,6 +612,10 @@ export const es: Record<TranslationKey, string> = {
   'tasks.confirmDeleteBody': 'Esta tarea se eliminará permanentemente.',
   'tasks.loadError': 'No se pudieron cargar las tareas',
   'tasks.actionError': 'Algo salió mal',
+  'tasks.viewList': 'Lista',
+  'tasks.viewBoard': 'Tablero',
+  'tasks.dropHere': 'Suelta la tarea aquí',
+  'tasks.moveFailed': 'No se pudo mover la tarea',
 
   // Etiquetas
   'labels.title': 'Etiquetas',

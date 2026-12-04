@@ -3,6 +3,7 @@
 // browser's or the server's clock.
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { Task, TaskPriority } from '../types';
 import { todayIn, addDays } from '../../server/shared/tasks';
@@ -12,6 +13,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { TaskEditModal } from './TaskEditModal';
 import { LabelChip } from './LabelChip';
 import { CheckIcon, CheckSquareIcon, LoaderIcon, PlusIcon, TrashIcon } from './Icons';
+import { TaskBoard, formatDue } from './TaskBoard';
 
 type Tab = 'overdue' | 'today' | 'upcoming' | 'done';
 
@@ -31,11 +33,17 @@ export function TasksPage() {
   const { config } = useConfig();
   const tomorrow = addDays(todayIn(config.timezone), 1);
   const [tab, setTab] = useState<Tab>('today');
+  const [params, setParams] = useSearchParams();
+  // URL is the source of truth for the view, so back/forward work; anything
+  // but ?view=board falls back to the list.
+  const view: 'list' | 'board' = params.get('view') === 'board' ? 'board' : 'list';
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
+  const [moveError, setMoveError] = useState(false);
+  const [today, setToday] = useState<string>(() => todayIn(config.timezone));
   const [dueDate, setDueDate] = useState(() => ymdIn(config.timezone));
   const [dueTime, setDueTime] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('normal');
@@ -54,11 +62,18 @@ export function TasksPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    const params = tab === 'done'
-      ? { due: 'all', status: 'done' }
-      : { due: tab };
+    const params =
+      view === 'board'
+        ? { due: 'all' }
+        : tab === 'done'
+          ? { due: 'all', status: 'done' }
+          : { due: tab };
     api.tasks.list(params)
-      .then(res => { if (active) setTasks(res.tasks); })
+      .then(res => {
+        if (!active) return;
+        setTasks(res.tasks);
+        setToday(res.today);
+      })
       .catch(err => {
         console.error('Failed to load tasks', err);
         if (active) setError(t('tasks.loadError'));
@@ -66,7 +81,7 @@ export function TasksPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
+  }, [tab, view]);
 
   useEffect(() => reload(), [reload]);
 
@@ -93,15 +108,35 @@ export function TasksPage() {
     }
   };
 
-  const toggle = async (task: Task) => {
+  // Shared by the board checkbox, board drag-drop and the list checkbox:
+  // optimistic status change, rollback + board error banner on failure.
+  const patchStatus = async (id: string, status: Task['status']) => {
     setError(null);
+    setMoveError(false);
+    const prev = tasks;
+    setTasks(ts => ts.map(tk => (tk.id === id ? { ...tk, status } : tk)));
     try {
-      await api.tasks.update(task.id, { status: task.status === 'done' ? 'open' : 'done' });
+      await api.tasks.update(id, { status });
+      if (view === 'board') return; // board state is already correct
       reload();
     } catch (err) {
       console.error('Failed to update task', err);
-      setError(t('tasks.actionError'));
+      if (view === 'board') {
+        setTasks(prev);
+        setMoveError(true);
+      } else {
+        setError(t('tasks.actionError'));
+      }
     }
+  };
+
+  const toggle = (task: Task) => patchStatus(task.id, task.status === 'done' ? 'open' : 'done');
+  const move = (id: string, status: Task['status']) => patchStatus(id, status);
+
+  const setView = (v: 'list' | 'board') => {
+    const next = new URLSearchParams(params);
+    if (v === 'board') next.set('view', 'board'); else next.delete('view');
+    setParams(next);
   };
 
   const remove = async () => {
@@ -118,14 +153,6 @@ export function TasksPage() {
     } finally {
       setRemoving(false);
     }
-  };
-
-  const formatDue = (task: Task) => {
-    const d = new Date(`${task.due_date}T00:00:00Z`);
-    const date = isNaN(d.getTime())
-      ? task.due_date
-      : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
-    return task.due_time ? `${date} · ${task.due_time}` : date;
   };
 
   return (
@@ -145,6 +172,26 @@ export function TasksPage() {
               {t(`tasks.tab.${v}`)}
             </button>
           ))}
+        </div>
+        <div className="tasks-view-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'list'}
+            className={`tasks-tab ${view === 'list' ? 'active' : ''}`}
+            onClick={() => setView('list')}
+          >
+            {t('tasks.viewList')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'board'}
+            className={`tasks-tab ${view === 'board' ? 'active' : ''}`}
+            onClick={() => setView('board')}
+          >
+            {t('tasks.viewBoard')}
+          </button>
         </div>
       </header>
 
@@ -190,6 +237,15 @@ export function TasksPage() {
 
       {loading ? (
         <div className="tasks-empty">…</div>
+      ) : view === 'board' ? (
+        <TaskBoard
+          tasks={tasks}
+          today={today}
+          onToggle={toggle}
+          onOpen={setEditing}
+          onMove={move}
+          moveError={moveError}
+        />
       ) : tasks.length === 0 ? (
         <div className="tasks-empty">{t('tasks.noTasks')}</div>
       ) : (
@@ -222,7 +278,7 @@ export function TasksPage() {
                 {task.labels?.map(l => (
                   <LabelChip key={l.id} label={l} />
                 ))}
-                <span className="tasks-row-date">{formatDue(task)}</span>
+                <span className="tasks-row-date">{formatDue(task, language)}</span>
                 <button
                   type="button"
                   className="tasks-row-delete"

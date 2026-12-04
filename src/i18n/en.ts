@@ -611,6 +611,10 @@ export const en = {
   'tasks.confirmDeleteBody': 'This task will be permanently removed.',
   'tasks.loadError': 'Failed to load tasks',
   'tasks.actionError': 'Something went wrong',
+  'tasks.viewList': 'List',
+  'tasks.viewBoard': 'Board',
+  'tasks.dropHere': 'Drop task here',
+  'tasks.moveFailed': 'Failed to move task',
 
   // Labels
   'labels.title': 'Labels',

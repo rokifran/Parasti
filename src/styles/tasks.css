@@ -262,3 +262,112 @@
 .tasks-form select:focus {
   border-color: var(--accent);
 }
+
+/* Board view (T12): three status columns, HTML5-native drag and drop. */
+
+.tasks-view-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.tasks-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.tasks-column {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 180px;
+}
+
+.tasks-column--drop {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+[data-theme="light"] .tasks-column--drop {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.tasks-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.tasks-column-count {
+  color: var(--text-tertiary);
+  font-size: var(--fs-xs);
+}
+
+.tasks-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.task-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.task-card[draggable="true"] {
+  cursor: grab;
+}
+
+.task-card[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.task-card--done {
+  opacity: 0.6;
+}
+
+.task-card--done .task-card-title {
+  text-decoration: line-through;
+  color: var(--text-tertiary);
+}
+
+.task-card-title {
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  display: flex;
+  gap: 4px;
+}
+
+.task-card-title--high {
+  font-weight: var(--fw-semibold);
+}
+
+.task-card-title--low {
+  color: var(--text-tertiary);
+}
+
+.task-card-date {
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+.task-card-date--danger {
+  color: var(--danger);
+}
+
+.task-card-date--warning {
+  color: var(--warning);
+}

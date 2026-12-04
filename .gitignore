@@ -42,3 +42,9 @@ Thumbs.db
 
 # Agent tickets (local plans / progress)
 .ticket/
+
+# Personal agent instructions / project rules
+AGENTS.md
+CLAUDE.md
+.rule/
+.cursorrules

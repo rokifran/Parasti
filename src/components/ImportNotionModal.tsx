@@ -149,7 +149,18 @@ export function ImportNotionModal({ open, onClose, onImported }: Props) {
         }
         const fileName = path.split('/').pop() as string;
         const dirKey = path.slice(0, path.length - fileName.length - 1);
-        const file = imgIndex.get(dirKey)?.get(fileName);
+        // Notion places a page's assets next to the subfolder (sibling of the
+        // .md), so an exact-relative miss falls back to a basename search.
+        let file = imgIndex.get(dirKey)?.get(fileName);
+        if (!file) {
+          for (const bucket of imgIndex.values()) {
+            const hit = bucket.get(fileName);
+            if (hit) {
+              file = hit;
+              break;
+            }
+          }
+        }
         if (!file) continue;
         try {
           let fileId = uploadCache.get(file);

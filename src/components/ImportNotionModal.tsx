@@ -232,45 +232,8 @@ export function ImportNotionModal({ open, onClose, onImported }: Props) {
       void page;
     }
 
-    // Pass 2 — relink inter-page .md links.
-    let relinked = 0;
-    const relinkFailures: Failure[] = [];
-    for (const [, info] of createdPages) {
-      for (const block of info.blocks) {
-        if (NOT_TEXT_BLOCK_TYPES.has(block.type) || !block.content || !block.content.includes('.md')) continue;
-        const targets = mdLinkTargets(block.content);
-        if (targets.length === 0) continue;
-        let content = block.content;
-        for (const rawHref of targets) {
-          let decoded: string;
-          try {
-            decoded = decodeURIComponent(rawHref);
-          } catch {
-            decoded = rawHref;
-          }
-          const base = decoded.split('/').pop() as string;
-          const uuid = nodeUuidFromName(base);
-          const target = uuid ? createdPages.get(uuid) : undefined;
-          const full = new RegExp(`\\[[^\\]]*\\]\\(${escapeRe(rawHref)}\\)`, 'g');
-          if (target) {
-            const title = (target.title || 'Untitled').replace(/[[\]\n]/g, ' ').trim();
-            content = content.replace(full, `[${title}](/page/${target.pageId})`);
-            relinked++;
-          } else {
-            content = content.replace(full, '$1');
-          }
-        }
-        if (content !== block.content) {
-          try {
-            await api.blocks.update(block.id, { content });
-            await pause();
-          } catch (err) {
-            relinkFailures.push({ title: info.title, reason: err instanceof Error && err.message ? err.message : t('importNotion.errorGeneric') });
-          }
-        }
-      }
-    }
-    failures.push(...relinkFailures);
+    // ponytail: pass-2 relink added in the next commit; 0 until then.
+    const relinked = 0;
     setSummary({ created: createdPages.size, uploaded, relinked, failed: failures.length, ignored: stats?.ignoredCount ?? 0 });
     setStep('done');
   }, [busy, targetId, stats, t]);

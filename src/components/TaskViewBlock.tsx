@@ -11,7 +11,7 @@ import { useConfig } from '../contexts/ConfigContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { TaskBoard } from './TaskBoard';
 import { TaskEditModal } from './TaskEditModal';
-import { addMonths, CalendarView } from './CalendarView';
+import { addMonths, CalendarView, toKey } from './CalendarView';
 import { ChevronLeftIcon, ChevronRightSmallIcon } from './Icons';
 
 interface Props {
@@ -61,11 +61,19 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
     () => labelIds.filter(id => labels.length === 0 || labels.some(l => l.id === id)),
     [labelIds, labels]
   );
-  const filtered = useMemo(() => (
+  const labelFiltered = useMemo(() => (
     validLabelIds.length
       ? tasks.filter(tk => validLabelIds.some(id => tk.labels?.some(l => l.id === id)))
       : tasks
   ), [tasks, validLabelIds]);
+  // Board shows only the month picked with the chevrons below (same month
+  // navigation as the calendar tab); the calendar grid is already scoped to
+  // the cursor month, so it renders the label filter alone.
+  const monthKey = toKey(cursor).slice(0, 7); // "YYYY-MM"
+  const filtered = useMemo(
+    () => labelFiltered.filter(tk => tk.due_date.slice(0, 7) === monthKey),
+    [labelFiltered, monthKey]
+  );
 
   if (!hasFeature('tasks')) {
     return <div className="task-view-placeholder">{t('taskView.disabled')}</div>;
@@ -137,7 +145,20 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
       {tasks.length === 0 && !error ? (
         <div className="task-view-empty">{t('taskView.empty')}</div>
       ) : view === 'board' ? (
-        <TaskBoard tasks={filtered} today={today} moveError={moveError} onToggle={toggle} onOpen={setEditing} onMove={move} />
+        <>
+          <div className="task-view-toolbar">
+            <button type="button" className="task-view-mode-btn" aria-label="Previous" onClick={() => setCursor(c => addMonths(c, -1))}>
+              <ChevronLeftIcon size={14} />
+            </button>
+            <span className="task-view-month-title">{monthTitle}</span>
+            <button type="button" className="task-view-mode-btn" aria-label="Next" onClick={() => setCursor(c => addMonths(c, 1))}>
+              <ChevronRightSmallIcon size={14} />
+            </button>
+          </div>
+          <div className="task-view-body">
+            <TaskBoard tasks={filtered} today={today} moveError={moveError} onToggle={toggle} onOpen={setEditing} onMove={move} />
+          </div>
+        </>
       ) : (
         <>
           <div className="task-view-toolbar">
@@ -149,7 +170,6 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
               <ChevronRightSmallIcon size={14} />
             </button>
           </div>
-            tasks={filtered}
           <div className="task-view-body">
             {/* Events stay out (K5): a label-filtered view must not show items the
                 filter ignores. */}

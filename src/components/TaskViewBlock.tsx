@@ -149,17 +149,20 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
               <ChevronRightSmallIcon size={14} />
             </button>
           </div>
-          {/* Events stay out (K5): a label-filtered view must not show items the
-              filter ignores. */}
-          <CalendarView
-            view="month"
-            cursor={cursor}
-            events={[]}
             tasks={filtered}
-            now={new Date()}
-            onOpenTask={setEditing}
-            onToggleTask={toggle}
-          />
+          <div className="task-view-body">
+            {/* Events stay out (K5): a label-filtered view must not show items the
+                filter ignores. */}
+            <CalendarView
+              view="month"
+              cursor={cursor}
+              events={[]}
+              tasks={labelFiltered}
+              now={new Date()}
+              onOpenTask={setEditing}
+              onToggleTask={toggle}
+            />
+          </div>
         </>
       )}
 

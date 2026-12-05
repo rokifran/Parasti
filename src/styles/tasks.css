@@ -447,3 +447,35 @@
   align-items: center;
   gap: 6px;
 }
+
+.task-view-body {
+  /* Same static height as the calendar tab: 6 week rows of 84px min cells
+     plus 5 gaps and the weekday row keep the block height constant. */
+  height: 620px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.task-view-body > * {
+  /* The direct child is TaskBoard's anonymous wrapper div (or
+     .calendar-month); it must shrink so the columns scroll inside instead of
+     overflowing the fixed-height body. */
+  flex: 1;
+  min-height: 0;
+}
+
+.task-view-body .tasks-board {
+  height: 100%;
+  align-items: stretch;
+}
+
+.task-view-body .tasks-column {
+  min-height: 0;
+}
+
+.task-view-body .tasks-cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

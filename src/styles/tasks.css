@@ -371,3 +371,76 @@
 .task-card-date--warning {
   color: var(--warning);
 }
+
+/* Task view block (T19). Tokens only; dark mode follows automatically. */
+
+.task-view-block {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-view-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.task-view-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.task-view-mode-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.task-view-mode-btn.active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.task-view-month-title {
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+}
+
+.task-view-label-filter {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.task-view-label-filter:focus {
+  border-color: var(--accent);
+}
+
+.task-view-placeholder,
+.task-view-empty {
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+}
+
+.task-view-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

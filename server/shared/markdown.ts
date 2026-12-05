@@ -192,6 +192,16 @@ function preprocessImports(rawLines: string[]): ImportToken[] {
       continue;
     }
 
+    // HTML comment (exported task_view blocks): skip whole, don't turn into a
+    // paragraph. The parser must not crash on it; the block is not rebuilt.
+    if (line.trim().startsWith('<!--')) {
+      flushLines();
+      while (i < rawLines.length && !rawLines[i].includes('-->')) i++;
+      i++;
+      prevLine = '';
+      continue;
+    }
+
     // Normal line: add to buffer. On blank line (or end of document), emit
     // the buffer as a single token.
     lineBuf.push(line);
@@ -499,6 +509,9 @@ function blockToMarkdown(block: ExportBlock, index: number): string {
     case 'image': return imageToMarkdown(block, content);
     case 'bookmark':
     case 'embed': return webLinkToMarkdown(block, content);
+    // Content is always empty; the configuration travels as an HTML comment
+    // with the props. Import does not rebuild the block (created via slash).
+    case 'task_view': return `<!-- task_view: ${JSON.stringify(propsOf(block) ?? {})} -->`;
     case 'file': return `[${linkText(block.language || '', 'file')}](${fileHref(content)})`;
     case 'table': return tableToMarkdown(content) ?? '';
     // The block only holds the child page id; the title would need a lookup.

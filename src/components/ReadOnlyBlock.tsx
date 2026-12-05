@@ -6,7 +6,7 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Block } from '../types';
-import { DocumentIcon, ArrowUpRightIcon, PaperclipIcon, CopyIcon, CheckIcon } from './Icons';
+import { DocumentIcon, ArrowUpRightIcon, PaperclipIcon, CopyIcon, CheckIcon, CheckSquareIcon } from './Icons';
 import { ImageLightbox } from './ImageLightbox';
 import { BookmarkCard } from './BookmarkCard';
 import { EmbedFrame } from './EmbedBlock';
@@ -32,6 +32,7 @@ const renderPlain = (text: string) => ({ __html: plainTextToSafeHtml(text) });
 
 export function ReadOnlyBlock({ block, shareToken }: Props) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Links to other pages (`/page/<id>`) are editor routes behind the login, so
   // inside a share they point at the same share's page instead. SharedView
@@ -200,6 +201,14 @@ export function ReadOnlyBlock({ block, shareToken }: Props) {
           <span className="readonly-subpage-title">Subpage</span>
           <span className="readonly-subpage-arrow"><ArrowUpRightIcon size={12} /></span>
         </a>
+      );
+    case 'task_view':
+      // No fetch in the shared/trash view: task data belongs to the owner and
+      // must not render there (K7). Static placeholder only.
+      return (
+        <div className="readonly-block task-view-placeholder">
+          <CheckSquareIcon size={14} /> {t('slash.taskView')}
+        </div>
       );
     case 'table':
       return <ReadOnlyTable block={block} rich={rich} />;

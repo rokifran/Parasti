@@ -41,6 +41,7 @@ import { ImageLightbox } from './ImageLightbox';
 import { UploadStatus } from './UploadStatus';
 import { BookmarkBlock } from './BookmarkCard';
 import { EmbedBlock } from './EmbedBlock';
+import { TaskViewBlock } from './TaskViewBlock';
 import { formatFileSize } from '../utils/uploads';
 import { inlineMarkdownToHtml, plainTextToSafeHtml, InlineOptions } from './inlineMarkdown';
 import { useKatexHtml } from '../utils/katexLoader';
@@ -753,6 +754,9 @@ export function Block({
           </a>
         );
       }
+
+      case 'task_view':
+        return <TaskViewBlock block={block} onPropsChange={onPropsChange} />;
 
       case 'table':
         return (

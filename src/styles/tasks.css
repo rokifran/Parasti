@@ -375,6 +375,9 @@
 /* Task view block (T19). Tokens only; dark mode follows automatically. */
 
 .task-view-block {
+  /* Stretch like the table block: the board/calendar follow the page column
+     (full width page or the 900px standard cap). */
+  width: 100%;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);

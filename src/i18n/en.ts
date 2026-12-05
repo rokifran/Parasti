@@ -288,6 +288,8 @@ export const en = {
   'slash.columns3Desc': 'Three side-by-side columns',
   'slash.columns4': '4 columns',
   'slash.columns4Desc': 'Four side-by-side columns',
+  'slash.taskView': 'Task view',
+  'slash.taskViewDesc': 'Embedded task board or calendar',
 
   // Paste a link into an empty paragraph
   'paste.title': 'Paste as',
@@ -615,6 +617,14 @@ export const en = {
   'tasks.viewBoard': 'Board',
   'tasks.dropHere': 'Drop task here',
   'tasks.moveFailed': 'Failed to move task',
+
+  // Task view block (T19)
+  'taskView.disabled': 'Tasks are disabled',
+  'taskView.modeBoard': 'Board',
+  'taskView.modeCalendar': 'Calendar',
+  'taskView.filterLabel': 'Label',
+  'taskView.allLabels': 'All labels',
+  'taskView.empty': 'No tasks here',
 
   // Labels
   'labels.title': 'Labels',

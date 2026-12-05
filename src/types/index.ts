@@ -57,6 +57,9 @@ export type BlockType =
   // in utils/embed.ts).
   | 'bookmark'
   | 'embed'
+  // Embedded task view: content stays empty, configuration lives in props
+  // (view: 'board' | 'calendar', labels?: string[]).
+  | 'task_view'
   // Side-by-side columns. Layout containers with no text of their own, stored as
   // ordinary rows in the same parent_id tree: a `column_list` (top level, or under
   // a regular block) has `column` children, and every column holds normal blocks
@@ -220,6 +223,7 @@ export const BLOCK_TYPES: BlockTypeOption[] = [
   { type: 'math' as BlockType, labelKey: 'slash.math', descriptionKey: 'slash.mathDesc', icon: 'math', label: 'Math equation', description: 'Formula with LaTeX / KaTeX' },
   { type: 'bookmark' as BlockType, labelKey: 'slash.bookmark', descriptionKey: 'slash.bookmarkDesc', icon: 'bookmark', label: 'Web bookmark', description: 'Save a link as a visual card' },
   { type: 'embed' as BlockType, labelKey: 'slash.embed', descriptionKey: 'slash.embedDesc', icon: 'embed', label: 'Embed', description: 'Embed a video, map, design or music player' },
+  { type: 'task_view' as BlockType, labelKey: 'slash.taskView', descriptionKey: 'slash.taskViewDesc', icon: 'task_view', label: 'Task view', description: 'Embedded task board or calendar' },
   { type: 'column_list' as BlockType, columns: 2, labelKey: 'slash.columns2', descriptionKey: 'slash.columns2Desc', icon: 'columns', label: '2 columns', description: 'Two side-by-side columns' },
   { type: 'column_list' as BlockType, columns: 3, labelKey: 'slash.columns3', descriptionKey: 'slash.columns3Desc', icon: 'columns', label: '3 columns', description: 'Three side-by-side columns' },
   { type: 'column_list' as BlockType, columns: 4, labelKey: 'slash.columns4', descriptionKey: 'slash.columns4Desc', icon: 'columns', label: '4 columns', description: 'Four side-by-side columns' },

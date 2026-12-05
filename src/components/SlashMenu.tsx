@@ -22,6 +22,7 @@ import {
   ColumnsIcon,
 } from './Icons';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useConfig } from '../contexts/ConfigContext';
 import { useScrollContainer } from '../hooks/useScrollContainer';
 
 const MENU_MAX_HEIGHT = 320;
@@ -79,6 +80,8 @@ function SlashIcon({ name }: { name: string }) {
       return <MathIcon size={size} />;
     case 'bookmark':
       return <BookmarkIcon size={size} />;
+    case 'task_view':
+      return <CheckSquareIcon size={size} />;
     case 'embed':
       return <EmbedIcon size={size} />;
     case 'columns':
@@ -90,6 +93,7 @@ function SlashIcon({ name }: { name: string }) {
 
 export function SlashMenu({ position, query, onSelect, onClose, allowColumns = true }: Props) {
   const { t } = useLanguage();
+  const { hasFeature } = useConfig();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const activeItemRef = useRef<HTMLDivElement | null>(null);
@@ -102,6 +106,7 @@ export function SlashMenu({ position, query, onSelect, onClose, allowColumns = t
   // Filtramos comparando contra los strings traducidos en el idioma actual,
   // más los fallbacks en español (por si alguien renderiza sin contexto).
   const filtered = BLOCK_TYPES.filter(item => {
+    if (item.type === 'task_view' && !hasFeature('tasks')) return false;
     if (item.columns !== undefined && !allowColumns) return false;
     const labelTranslated = t(item.labelKey).toLowerCase();
     const descTranslated = t(item.descriptionKey).toLowerCase();

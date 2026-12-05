@@ -1843,6 +1843,17 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
       return;
     }
 
+    if (type === 'task_view') {
+      const props = { view: 'board' };
+      recordSlash(id, { type, content: '', props });
+      setBlocks(prev => prev.map(b => b.id === id ? { ...b, type, content: '', props } : b));
+      if (!id.startsWith('temp-')) {
+        updaterRef.current?.debounced(id, { type, content: '', props });
+      }
+      setSlashMenu(prev => ({ ...prev, visible: false }));
+      return;
+    }
+
     if (type === 'table') {
       const defaultTable = {
         columns: ['Column 1', 'Column 2', 'Column 3'],

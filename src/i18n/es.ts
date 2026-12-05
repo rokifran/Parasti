@@ -289,6 +289,8 @@ export const es: Record<TranslationKey, string> = {
   'slash.columns3Desc': 'Tres columnas lado a lado',
   'slash.columns4': '4 columnas',
   'slash.columns4Desc': 'Cuatro columnas lado a lado',
+  'slash.taskView': 'Vista de tareas',
+  'slash.taskViewDesc': 'Tablero o calendario de tareas incrustado',
 
   // Pegar un enlace en un párrafo vacío
   'paste.title': 'Pegar como',
@@ -616,6 +618,14 @@ export const es: Record<TranslationKey, string> = {
   'tasks.viewBoard': 'Tablero',
   'tasks.dropHere': 'Suelta la tarea aquí',
   'tasks.moveFailed': 'No se pudo mover la tarea',
+
+  // Task view block (T19)
+  'taskView.disabled': 'Las tareas están deshabilitadas',
+  'taskView.modeBoard': 'Tablero',
+  'taskView.modeCalendar': 'Calendario',
+  'taskView.filterLabel': 'Etiqueta',
+  'taskView.allLabels': 'Todas las etiquetas',
+  'taskView.empty': 'No hay tareas aquí',
 
   // Etiquetas
   'labels.title': 'Etiquetas',

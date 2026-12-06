@@ -103,6 +103,7 @@ await ensureSeedAdmin(db, authEnv);
 // Upload size cap, same as the Hono backend (functions/api/[[route]].ts) and
 // the client-side check.
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+const APP_VERSION = '1.7.2'; // T20: keep in sync with package.json (bump saat rilis)
 
 // Multer in-memory, capped at MAX_UPLOAD_BYTES.
 const upload = multer({
@@ -348,6 +349,30 @@ function toAdminUser(r: any) {
 }
 
 app.use('/api/admin', requireAuth, requireAdmin);
+
+app.get('/api/admin/update-check', async (_req: Request, res: Response) => {
+  try {
+    const gh = await fetch(
+      'https://api.github.com/repos/rokifran/Parasti/releases/latest',
+      {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Parasti' },
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    if (!gh.ok) return res.status(502).json({ error: 'Update check failed' });
+    const r: any = await gh.json();
+    const latest = String(r.tag_name || '').replace(/^v/, '');
+    return res.json({
+      currentVersion: APP_VERSION,
+      latestVersion: latest || null,
+      updateAvailable: Boolean(latest) && latest !== APP_VERSION,
+      releaseUrl: r.html_url || null,
+      publishedAt: r.published_at || null,
+    });
+  } catch {
+    return res.status(502).json({ error: 'Update check failed' });
+  }
+});
 
 app.get('/api/admin/users', (_req: Request, res: Response) => {
   const rows: any[] = db

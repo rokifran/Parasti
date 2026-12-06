@@ -351,14 +351,17 @@ function toAdminUser(r: any) {
 app.use('/api/admin', requireAuth, requireAdmin);
 
 app.get('/api/admin/update-check', async (_req: Request, res: Response) => {
+  const ghFetch = () =>
+    fetch('https://api.github.com/repos/rokifran/Parasti/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Parasti' },
+      signal: AbortSignal.timeout(5000),
+    });
   try {
-    const gh = await fetch(
-      'https://api.github.com/repos/rokifran/Parasti/releases/latest',
-      {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Parasti' },
-        signal: AbortSignal.timeout(5000),
-      },
-    );
+    let gh = await ghFetch();
+    if (gh.status === 403 || gh.status === 429) {
+      await new Promise(r => setTimeout(r, 400));
+      gh = await ghFetch();
+    }
     if (!gh.ok) return res.status(502).json({ error: 'Update check failed' });
     const r: any = await gh.json();
     const latest = String(r.tag_name || '').replace(/^v/, '');

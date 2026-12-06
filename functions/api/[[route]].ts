@@ -749,13 +749,18 @@ function toAdminUser(r: any) {
 }
 
 app.get('/admin/update-check', async (c) => {
-  const res = await fetch(
-    'https://api.github.com/repos/rokifran/Parasti/releases/latest',
-    {
+  const ghFetch = () =>
+    fetch('https://api.github.com/repos/rokifran/Parasti/releases/latest', {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Parasti' },
       signal: AbortSignal.timeout(5000),
-    },
-  ).catch(() => null);
+    }).catch(() => null);
+  // Worker share egress IPs: unauthenticated GitHub quota is often exhausted
+  // by other tenants. One short retry usually lands on a fresh IP.
+  let res = await ghFetch();
+  if (res && (res.status === 403 || res.status === 429)) {
+    await new Promise(r => setTimeout(r, 400));
+    res = await ghFetch();
+  }
   if (!res || !res.ok) return c.json({ error: 'Update check failed' }, 502);
   const r: any = await res.json();
   const latest = String(r.tag_name || '').replace(/^v/, '');

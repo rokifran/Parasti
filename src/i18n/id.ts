@@ -661,4 +661,16 @@ export const id: Record<TranslationKey, string> = {
   'tasks.priorityHigh': 'Tinggi',
   'tasks.priorityNormal': 'Normal',
   'tasks.priorityLow': 'Rendah',
+
+  // Modal cek pembaruan (T20)
+  'userMenu.checkUpdate': 'Cek pembaruan',
+  'updateCheck.title': 'Pembaruan Parasti',
+  'updateCheck.currentVersion': 'Versi saat ini',
+  'updateCheck.latestVersion': 'Versi terbaru',
+  'updateCheck.upToDate': 'Sudah versi terbaru',
+  'updateCheck.available': 'Pembaruan tersedia',
+  'updateCheck.releasedAt': 'Dirilis',
+  'updateCheck.openRelease': 'Buka halaman release',
+  'updateCheck.failed': 'Gagal memeriksa pembaruan',
+  'updateCheck.close': 'Tutup',
 };

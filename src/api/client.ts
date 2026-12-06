@@ -29,6 +29,13 @@ export interface AdminUser {
 }
 
 const API_BASE = '/api';
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  releaseUrl: string | null;
+  publishedAt: string | null;
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   // /config is public: never attach a stale bearer token to it.
@@ -113,6 +120,7 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
       }),
+    checkUpdate: () => request<UpdateCheckResult>('/admin/update-check'),
   },
   files: {
     upload: async (file: File, pageId?: string): Promise<{ file: FileInfo }> => {

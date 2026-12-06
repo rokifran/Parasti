@@ -37,6 +37,7 @@ import { IconColorPickerModal } from './IconColorPickerModal';
 import { ApiTokenModal } from './ApiTokenModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { AdminUsersModal } from './AdminUsersModal';
+import { UpdateCheckModal } from './UpdateCheckModal';
 import { ImportModal } from './ImportModal';
 import { ImportNotionModal } from './ImportNotionModal';
 import { LabelCreateModal } from './LabelCreateModal';
@@ -521,6 +522,7 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
   const [apiTokenOpen, setApiTokenOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [adminUsersOpen, setAdminUsersOpen] = useState(false);
+  const [updateCheckOpen, setUpdateCheckOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { id: currentId } = useParams();
@@ -1052,6 +1054,9 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
               onOpenAdminUsers={() => {
                 setAdminUsersOpen(true);
               }}
+              onOpenUpdateCheck={() => {
+                setUpdateCheckOpen(true);
+              }}
             />
 
             <div className="sidebar-footer-actions">
@@ -1123,6 +1128,9 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
               onOpenAdminUsers={() => {
                 setAdminUsersOpen(true);
               }}
+              onOpenUpdateCheck={() => {
+                setUpdateCheckOpen(true);
+              }}
             />
             <LanguageSwitcher />
             <button
@@ -1161,6 +1169,11 @@ export function Sidebar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
       <AdminUsersModal
         open={adminUsersOpen}
         onClose={() => setAdminUsersOpen(false)}
+      />
+
+      <UpdateCheckModal
+        open={updateCheckOpen}
+        onClose={() => setUpdateCheckOpen(false)}
       />
 
       <TrashModal open={trashOpen} onClose={() => setTrashOpen(false)} />

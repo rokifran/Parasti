@@ -47,6 +47,7 @@ export type AppEnv = { Bindings: Bindings; Variables: { user: CurrentUser } };
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const LOGIN_RATE_WINDOW_MS = 60 * 1000; // 1-minute window
 const LOGIN_RATE_MAX = 5; // max 5 attempts / min / IP
+const APP_VERSION = '1.7.2'; // T20: keep in sync with package.json (bump saat rilis)
 
 // An image/file block points at its upload through `content`, but that column
 // can also hold an http(s) URL or a data: URI. Only a bare UUID is a storage
@@ -746,6 +747,26 @@ function toAdminUser(r: any) {
     createdAt: r.created_at,
   };
 }
+
+app.get('/admin/update-check', async (c) => {
+  const res = await fetch(
+    'https://api.github.com/repos/rokifran/Parasti/releases/latest',
+    {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Parasti' },
+      signal: AbortSignal.timeout(5000),
+    },
+  ).catch(() => null);
+  if (!res || !res.ok) return c.json({ error: 'Update check failed' }, 502);
+  const r: any = await res.json();
+  const latest = String(r.tag_name || '').replace(/^v/, '');
+  return c.json({
+    currentVersion: APP_VERSION,
+    latestVersion: latest || null,
+    updateAvailable: Boolean(latest) && latest !== APP_VERSION,
+    releaseUrl: r.html_url || null,
+    publishedAt: r.published_at || null,
+  });
+});
 
 app.get('/admin/users', async (c) => {
   const { results } = await c.env.DB

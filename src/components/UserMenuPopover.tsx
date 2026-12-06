@@ -9,6 +9,7 @@ import {
   UserIcon,
   KeyIcon,
   LockIcon,
+  DownloadIcon,
 } from './Icons';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
   onOpenApiToken: () => void;
   onOpenChangePassword: () => void;
   onOpenAdminUsers: () => void;
+  onOpenUpdateCheck: () => void;
 }
 
 export function UserMenuPopover({
@@ -29,6 +31,7 @@ export function UserMenuPopover({
   onOpenApiToken,
   onOpenChangePassword,
   onOpenAdminUsers,
+  onOpenUpdateCheck,
 }: Props) {
   const { username, user, logout } = useAuth();
   const { theme, iconColorMode, customIconColor } = useTheme();
@@ -111,6 +114,20 @@ export function UserMenuPopover({
               <span className="user-menu-item-label">{t('userMenu.adminUsers')}</span>
             </button>
           )}
+          <button
+            type="button"
+            className="user-menu-item"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              onOpenUpdateCheck();
+            }}
+          >
+            <div className="user-menu-item-icon">
+              <DownloadIcon size={16} />
+            </div>
+            <span className="user-menu-item-label">{t('userMenu.checkUpdate')}</span>
+          </button>
 
           <button
             type="button"

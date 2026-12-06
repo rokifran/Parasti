@@ -661,4 +661,16 @@ export const es: Record<TranslationKey, string> = {
   'tasks.priorityHigh': 'Alta',
   'tasks.priorityNormal': 'Normal',
   'tasks.priorityLow': 'Baja',
+
+  // Modal de comprobación de actualizaciones (T20)
+  'userMenu.checkUpdate': 'Buscar actualizaciones',
+  'updateCheck.title': 'Buscar actualizaciones',
+  'updateCheck.currentVersion': 'Versión actual',
+  'updateCheck.latestVersion': 'Última versión',
+  'updateCheck.upToDate': 'Ya tienes la última versión',
+  'updateCheck.available': 'Actualización disponible',
+  'updateCheck.releasedAt': 'Publicado',
+  'updateCheck.openRelease': 'Abrir página de la versión',
+  'updateCheck.failed': 'No se pudo comprobar las actualizaciones',
+  'updateCheck.close': 'Cerrar',
 };

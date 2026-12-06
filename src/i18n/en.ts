@@ -660,6 +660,18 @@ export const en = {
   'tasks.priorityHigh': 'High',
   'tasks.priorityNormal': 'Normal',
   'tasks.priorityLow': 'Low',
+
+  // Update check modal (T20)
+  'userMenu.checkUpdate': 'Check for Updates',
+  'updateCheck.title': 'Check for Updates',
+  'updateCheck.currentVersion': 'Current version',
+  'updateCheck.latestVersion': 'Latest version',
+  'updateCheck.upToDate': 'You are on the latest version',
+  'updateCheck.available': 'Update available',
+  'updateCheck.releasedAt': 'Released',
+  'updateCheck.openRelease': 'Open release page',
+  'updateCheck.failed': 'Failed to check for updates',
+  'updateCheck.close': 'Close',
 };
 
 export type TranslationKey = keyof typeof en;

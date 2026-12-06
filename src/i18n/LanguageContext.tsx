@@ -7,13 +7,14 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { en, type TranslationKey } from './en';
 import { es } from './es';
+import { id } from './id';
 
-export type Language = 'en' | 'es';
+export type Language = 'en' | 'es' | 'id';
 
 const STORAGE_KEY = 'app_language';
 const DEFAULT_LANGUAGE: Language = 'en';
 
-const dictionaries: Record<Language, Record<string, string>> = { en, es };
+const dictionaries: Record<Language, Record<string, string>> = { en, es, id };
 
 interface LanguageContextValue {
   language: Language;
@@ -38,7 +39,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     if (typeof window === 'undefined') return DEFAULT_LANGUAGE;
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'en' || stored === 'es') return stored;
+    if (stored === 'en' || stored === 'es' || stored === 'id') return stored;
     return DEFAULT_LANGUAGE;
   });
 

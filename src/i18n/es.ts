@@ -314,6 +314,7 @@ export const es: Record<TranslationKey, string> = {
   'lang.label': 'Idioma',
   'lang.en': 'Inglés',
   'lang.es': 'Español',
+  'lang.id': 'Indonesio',
 
   // User Menu Popover
   'userMenu.title': 'Cuenta y Ajustes',

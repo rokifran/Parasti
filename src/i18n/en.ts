@@ -313,6 +313,7 @@ export const en = {
   'lang.label': 'Language',
   'lang.en': 'English',
   'lang.es': 'Spanish',
+  'lang.id': 'Indonesian',
 
   // User Menu Popover
   'userMenu.title': 'Account & Settings',

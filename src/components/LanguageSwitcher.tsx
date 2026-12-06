@@ -71,6 +71,15 @@ export function LanguageSwitcher({ direction = 'up', align = 'left' }: Props) {
             <span className="lang-switcher-item-code">ES</span>
             <span>{t('lang.es')}</span>
           </button>
+          <button
+            type="button"
+            className={`lang-switcher-item${language === 'id' ? ' is-active' : ''}`}
+            onClick={() => choose('id')}
+            role="menuitem"
+          >
+            <span className="lang-switcher-item-code">ID</span>
+            <span>{t('lang.id')}</span>
+          </button>
         </div>
       )}
     </div>

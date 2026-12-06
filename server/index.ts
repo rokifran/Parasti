@@ -103,7 +103,7 @@ await ensureSeedAdmin(db, authEnv);
 // Upload size cap, same as the Hono backend (functions/api/[[route]].ts) and
 // the client-side check.
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-const APP_VERSION = '1.7.2'; // T20: keep in sync with package.json (bump saat rilis)
+const APP_VERSION = '1.8.0'; // T20: keep in sync with package.json (bump saat rilis)
 
 // Multer in-memory, capped at MAX_UPLOAD_BYTES.
 const upload = multer({

@@ -47,7 +47,7 @@ export type AppEnv = { Bindings: Bindings; Variables: { user: CurrentUser } };
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const LOGIN_RATE_WINDOW_MS = 60 * 1000; // 1-minute window
 const LOGIN_RATE_MAX = 5; // max 5 attempts / min / IP
-const APP_VERSION = '1.7.2'; // T20: keep in sync with package.json (bump saat rilis)
+const APP_VERSION = '1.8.0'; // T20: keep in sync with package.json (bump saat rilis)
 
 // An image/file block points at its upload through `content`, but that column
 // can also hold an http(s) URL or a data: URI. Only a bare UUID is a storage

@@ -138,6 +138,49 @@ async function setPageLabels(pageId: string, labelIds: string[]): Promise<void> 
   });
 }
 
+async function currentItemLabels(itemType: 'page' | 'task' | 'event', itemId: string): Promise<{ id: string }[]> {
+  if (itemType === 'page') {
+    const res = await apiRequest<{ page: { labels?: { id: string }[] } }>(`/api/pages/${encodeURIComponent(itemId)}`);
+    return res.page.labels || [];
+  }
+  if (itemType === 'task') {
+    const res = await apiRequest<{ tasks: { id: string; labels?: { id: string }[] }[] }>('/api/tasks?due=all&status=all');
+    const task = (res.tasks || []).find(t => t.id === itemId);
+    if (!task) throw new Error('Task not found');
+    return task.labels || [];
+  }
+  const res = await apiRequest<{ events: { id: string; labels?: { id: string }[] }[] }>('/api/events');
+  const event = (res.events || []).find(e => e.id === itemId);
+  if (!event) throw new Error('Event not found');
+  return event.labels || [];
+}
+
+async function applyItemLabels(itemType: 'page' | 'task' | 'event', itemId: string, labelIds: string[]): Promise<void> {
+  if (itemType === 'page') {
+    await setPageLabels(itemId, labelIds);
+  } else if (itemType === 'task') {
+    await apiRequest(`/api/tasks/${encodeURIComponent(itemId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ label_ids: labelIds }),
+    });
+  } else {
+    // PUT /events/:id is a full replace, so read the current event first.
+    const res = await apiRequest<{ events: any[] }>('/api/events');
+    const event = (res.events || []).find(e => e.id === itemId);
+    if (!event) throw new Error('Event not found');
+    await apiRequest(`/api/events/${encodeURIComponent(itemId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title: event.title,
+        event_date: event.event_date,
+        start_time: event.start_time,
+        end_time: event.end_time,
+        label_ids: labelIds,
+      }),
+    });
+  }
+}
+
 // Supported image types for upload_image. The server stores the multipart
 // part's MIME type, and the UI picks an image block from it.
 const IMAGE_MIME_TYPES: Record<string, string> = {
@@ -696,6 +739,45 @@ server.tool(
   }
 );
 
+
+// Tool: create_label
+server.tool(
+  'create_label',
+  'Create a new label in Parasti. Labels are per-user and can then be attached to pages, tasks and events (use the returned ID with add_labels or set_labels).',
+  {
+    name: z.string().describe('Label name, 1-40 characters after trim. Unique per user (case-insensitive).'),
+    color: z.enum(['terracotta', 'biru', 'olive', 'plum', 'teal', 'cokelat']).optional().describe('Optional palette color. Omit for the default (no color).'),
+  },
+  async ({ name, color }) => {
+    try {
+      const res = await apiRequest<{ label: { id: string; name: string; color: string | null } }>('/api/labels', {
+        method: 'POST',
+        body: JSON.stringify({ name, color }),
+      });
+      const label = res.label;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Created label "${label.name}" (ID: ${label.id}, color: ${label.color || 'none'})`,
+          },
+        ],
+      };
+    } catch (err: any) {
+      const message = err instanceof Error ? err.message : String(err);
+      const hint = message.includes('409') || message.includes('already exists')
+        ? '. Label names are unique per user (case-insensitive): run list_labels to find the existing one.'
+        : message.includes('Invalid color')
+          ? '. Valid colors: terracotta, biru, olive, plum, teal, cokelat.'
+          : '';
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to create label: ${message}${hint}` }],
+      };
+    }
+  }
+);
+
 // Tool: find_by_label
 server.tool(
   'find_by_label',
@@ -745,34 +827,7 @@ server.tool(
   },
   async ({ itemType, itemId, labelIds }) => {
     try {
-      if (itemType === 'page') {
-        await setPageLabels(itemId, labelIds);
-      } else if (itemType === 'task') {
-        await apiRequest(`/api/tasks/${encodeURIComponent(itemId)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ label_ids: labelIds }),
-        });
-      } else {
-        // PUT /events/:id is a full replace, so read the current event first.
-        const res = await apiRequest<{ events: any[] }>('/api/events');
-        const event = (res.events || []).find(e => e.id === itemId);
-        if (!event) {
-          return {
-            isError: true,
-            content: [{ type: 'text', text: `Event ${itemId} tidak ditemukan. Jalankan list_events dulu untuk mengambil ID yang benar.` }],
-          };
-        }
-        await apiRequest(`/api/events/${encodeURIComponent(itemId)}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            title: event.title,
-            event_date: event.event_date,
-            start_time: event.start_time,
-            end_time: event.end_time,
-            label_ids: labelIds,
-          }),
-        });
-      }
+      await applyItemLabels(itemType, itemId, labelIds);
       const summary = labelIds.length ? `${labelIds.length} label(s)` : 'no labels';
       return {
         content: [{ type: 'text', text: `Set ${itemType} ${itemId} labels to ${summary}: ${labelIds.join(', ') || '(none)'}` }],
@@ -781,6 +836,46 @@ server.tool(
       return {
         isError: true,
         content: [{ type: 'text', text: `Failed to set labels: ${err.message}${labelErrorHint(err)}` }],
+      };
+    }
+  }
+);
+
+// Tool: add_labels
+server.tool(
+  'add_labels',
+  'Add one or more labels to an existing page (including projects), task or event without removing labels it already has. Existing labels are kept; duplicates are ignored. Use list_labels to find label IDs.',
+  {
+    itemType: z.enum(['page', 'task', 'event']).describe('Kind of item: page (includes projects), task, or event.'),
+    itemId: z.string().describe('ID of the page, task or event'),
+    labelIds: z.array(z.string()).min(1).max(20).describe('Label IDs from list_labels to add (max 20). Existing labels stay attached.'),
+  },
+  async ({ itemType, itemId, labelIds }) => {
+    try {
+      const current = await currentItemLabels(itemType, itemId);
+      const merged = [...new Set([...current.map(l => l.id), ...labelIds])];
+      if (merged.length > 20) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: `Too many labels: item would have ${merged.length} (max 20). Remove some first with set_labels.` }],
+        };
+      }
+      const added = labelIds.filter(id => !current.some(l => l.id === id));
+      await applyItemLabels(itemType, itemId, merged);
+      const names = added.length ? added.join(', ') : '(none, already present)';
+      return {
+        content: [{ type: 'text', text: `Added ${added.length} label(s) to ${itemType} ${itemId}: ${names}. Now ${merged.length} label(s): ${merged.join(', ') || '(none)'}` }],
+      };
+    } catch (err: any) {
+      const text = err instanceof Error ? err.message : String(err);
+      const hint = text.includes('Task not found')
+        ? '. Run list_tasks to get valid task IDs.'
+        : text.includes('Event not found')
+          ? '. Run list_events to get valid event IDs.'
+          : labelErrorHint(err);
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to add labels: ${err.message}${hint}` }],
       };
     }
   }

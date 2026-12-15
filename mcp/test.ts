@@ -535,18 +535,18 @@ This is a **subpage** created from a local \`.md\` file on disk.
   const labelName = `MCP Label ${Date.now()}`;
   let labelId = '';
   try {
-    const labelRes = await fetch(`${getApiConfig().url}/api/labels`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${await getApiToken()}`,
-      },
-      body: JSON.stringify({ name: labelName }),
-    });
-    if (!labelRes.ok) throw new Error(`create label failed (${labelRes.status}): ${await labelRes.text()}`);
-    const created = (await labelRes.json()) as { label?: { id?: string } };
-    labelId = created.label?.id || '';
-    if (!labelId) throw new Error('create label returned no ID');
+    const created = await callTool('create_label', { name: labelName, color: 'biru' });
+    labelId = extractId(created) || '';
+    if (!labelId || !created.includes('color: biru')) {
+      throw new Error(`create_label returned unexpected output: ${created}`);
+    }
+    let duplicateRejected = false;
+    try {
+      await callTool('create_label', { name: labelName.toUpperCase() });
+    } catch (err: any) {
+      duplicateRejected = String(err.message).includes('already exists') || String(err.message).includes('409');
+    }
+    if (!duplicateRejected) throw new Error('create_label accepted a duplicate name');
 
     const labeledTaskText = await callTool('create_task', {
       title: `MCP Labeled Task ${Date.now()}`,
@@ -559,6 +559,26 @@ This is a **subpage** created from a local \`.md\` file on disk.
     const createdTask = (tasksJson.tasks as Array<{ id: string; labels?: Array<{ id: string }> }>).find(t => t.id === labeledTaskId);
     if (!createdTask || !(createdTask.labels || []).some(l => l.id === labelId)) {
       throw new Error(`create_task labelIds did not persist: ${JSON.stringify(createdTask)}`);
+    }
+
+    const created2 = await callTool('create_label', { name: `${labelName} B` });
+    const labelId2 = extractId(created2) || '';
+    if (!labelId2) throw new Error(`second create_label returned no ID: ${created2}`);
+    try {
+      // add_labels keeps the old label (labelId) and adds labelId2; adding labelId2 again is a no-op.
+      await callTool('add_labels', { itemType: 'task', itemId: labeledTaskId, labelIds: [labelId2] });
+      await callTool('add_labels', { itemType: 'task', itemId: labeledTaskId, labelIds: [labelId2] });
+      const tasksAfterAdd = JSON.parse(await callTool('list_tasks', { due: 'all' }));
+      const taskWithTwo = (tasksAfterAdd.tasks as Array<{ id: string; labels?: Array<{ id: string }> }>).find(t => t.id === labeledTaskId);
+      const ids = (taskWithTwo?.labels || []).map(l => l.id).sort();
+      if (ids.length !== 2 || !ids.includes(labelId) || !ids.includes(labelId2)) {
+        throw new Error(`add_labels did not keep/add labels exactly once: ${JSON.stringify(ids)}`);
+      }
+    } finally {
+      await fetch(`${getApiConfig().url}/api/labels/${encodeURIComponent(labelId2)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${await getApiToken()}` },
+      });
     }
 
     await callTool('set_labels', { itemType: 'task', itemId: labeledTaskId, labelIds: [] });

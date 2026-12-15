@@ -13,8 +13,9 @@ A self-hosted, block-based note-taking workspace that runs entirely on **Cloudfl
 </div>
 
 Pages with nested subpages, to-do lists, code blocks, tables, public share links, calendar
-events, tasks, colored labels, image and file uploads, and a bilingual interface
-(English / Spanish).
+events, tasks (list & board, priority, labels, month filter, bulk delete), an embedded
+task view block, colored labels, image and file uploads, an admin update checker, and a
+trilingual interface (English / Spanish / Indonesian).
 
 ---
 
@@ -29,8 +30,12 @@ events, tasks, colored labels, image and file uploads, and a bilingual interface
 - **Drag & drop** — move blocks around, nest them by dropping in the middle, and drop an
   image or document straight into the page to upload it.
 - **Public share links** — one click to publish a page (and its subpages) read-only.
-- **Tasks** — a task list with due dates, optional times, status (open / done / cancelled),
-  priorities (high / normal / low), and timezone-aware Today / Overdue / Upcoming buckets.
+- **Tasks** — list and Kanban board views with due dates, optional times, status (open /
+  done / cancelled), priorities (high / normal / low), labels, an **All** bucket and a
+  month filter shared by list and board, plus bulk delete with confirmation. Buckets are
+  timezone-aware (Today / Overdue / Upcoming).
+- **Task view block** — slash command to embed a task board or month calendar inside any
+  page, optionally filtered by label, with the same drag & drop and task edit modal.
 - **Labels** — a per-account label list with six preset colors, attachable to pages, tasks
   and events. Chips are searchable in Ctrl+K, grouped in `/labels/:id`, and editable from
   the sidebar.
@@ -38,11 +43,14 @@ events, tasks, colored labels, image and file uploads, and a bilingual interface
   or add it back after removing it.
 - **Calendar** — a day, month and year events view. An event is a date plus optional
   start/end times (`HH:MM`); events without times are all-day.
-- **Markdown in and out** — import a `.md` file, export any page back to Markdown.
+- **Markdown in and out** — import a `.md` file or a Notion Markdown export folder, export
+  any page back to Markdown.
 - **File storage in R2** — uploads up to 25 MB, never stored in the database.
 - **MCP server** — connect AI assistants (Claude Desktop, Cursor, Zed) to your workspace:
   pages, tasks, events, labels, projects and image uploads.
-- **Bilingual UI** — English and Spanish, switchable at runtime.
+- **Tri-lingual UI** — English, Spanish and Indonesian, switchable at runtime.
+- **Update check (admin)** — the user menu checks GitHub releases and shows the latest
+  version + link.
 
 ## Contents
 
@@ -58,8 +66,9 @@ events, tasks, colored labels, image and file uploads, and a bilingual interface
 | 8 | [Configuration](#configuration) | Environment variables |
 | 9 | [Model Context Protocol](#model-context-protocol-mcp) | AI assistant integration |
 | 10 | [Notes](#notes) | Design decisions worth knowing |
-| 11 | [Branching workflow](BRANCHING.md) | How the `dev`, `staging` and `main` branches work |
-| 12 | [Version numbering](VERSIONING.md) | SemVer rules, what bumps MAJOR/MINOR/PATCH, pre-releases and tags |
+| 11 | [Branching workflow](.rule/BRANCHING.md) | How `main` and short-lived work branches are used |
+| 12 | [Version numbering](.rule/VERSIONING.md) | SemVer rules, what bumps MAJOR/MINOR/PATCH, pre-releases and tags |
+| 13 | [Design system](docs/design-system.md) | Tokens, colors, typography, components, z-index |
 
 ---
 
@@ -206,10 +215,10 @@ Routes → Add custom domain**. Cloudflare issues the certificate automatically.
 
 ### 2. Staging
 
-Staging follows the branch flow in [BRANCHING.md](BRANCHING.md): `dev` → `staging` →
-`main`. It is a separate Worker (`parasti-staging`) with its own database, bucket and
-secrets, so it is safe to break. Use it for QA — including the PBKDF2 CPU-time check
-before a production release.
+Staging is a separate Worker (`parasti-staging`) with its own database, bucket and
+secrets, so it is safe to break. There is no long-lived staging branch: deploy whichever
+build you want to QA (`main` or a short-lived branch), per
+[.rule/BRANCHING.md](.rule/BRANCHING.md).
 
 `wrangler.jsonc` already contains the `env.staging` block. Fill it once:
 
@@ -228,11 +237,9 @@ npx wrangler secret put AUTH_PASSWORD --env staging
 npx wrangler secret put AUTH_SECRET   --env staging
 ```
 
-Deploy what is on the `staging` branch:
+Deploy the build you want to QA (for example from `main` or a feature branch):
 
 ```bash
-git switch staging
-git merge dev            # package the QA build (see BRANCHING.md)
 pnpm run deploy:staging  # build + wrangler deploy --env staging
 ```
 
@@ -485,6 +492,7 @@ user's page, block, event, task, label or token answers `404`.
 | POST | `/api/admin/users` | 🔒👑 | Create an account (`username`, `displayName?`, `password`, `isAdmin?`) |
 | PATCH | `/api/admin/users/:id` | 🔒👑 | Update `displayName`, `isActive`, `isAdmin` (cannot lock yourself out) |
 | POST | `/api/admin/users/:id/reset-password` | 🔒👑 | Reset another account's password |
+| GET | `/api/admin/update-check` | 🔒👑 | Check latest GitHub release vs current app version |
 | GET | `/api/search` | 🔒 | Search page titles, block content and label names (labels come first with `match_type: "label"`) |
 | GET | `/api/events` | 🔒 | List events, sorted by date (all-day first within a date); optional `?from=YYYY-MM-DD&to=YYYY-MM-DD` filters the range |
 | POST | `/api/events` | 🔒 | Create an event (`title`, `event_date`, optional `start_time`/`end_time` as `HH:MM`, optional `label_ids`; empty or null times = all day) |

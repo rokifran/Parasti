@@ -13,7 +13,7 @@ A self-hosted, block-based note-taking workspace that runs entirely on **Cloudfl
 </div>
 
 Pages with nested subpages, to-do lists, code blocks, tables, public share links, calendar
-events, tasks (list & board, priority, labels, month filter, bulk delete), an embedded
+events, tasks (list & board, priority, labels, month & label filter, bulk delete), an embedded
 task view block, colored labels, image and file uploads, an admin update checker, and a
 trilingual interface (English / Spanish / Indonesian).
 
@@ -31,8 +31,9 @@ trilingual interface (English / Spanish / Indonesian).
   image or document straight into the page to upload it.
 - **Public share links** — one click to publish a page (and its subpages) read-only.
 - **Tasks** — list and Kanban board views with due dates, optional times, status (open /
-  done / cancelled), priorities (high / normal / low), labels, an **All** bucket and a
-  month filter shared by list and board, plus bulk delete with confirmation. Buckets are
+  done / cancelled), priorities (high / normal / low), labels, an **All** bucket, a
+  month filter and a label filter (`?label=`) shared by list and board, plus bulk delete
+  with confirmation. Board columns scroll independently at a fixed height. Buckets are
   timezone-aware (Today / Overdue / Upcoming).
 - **Task view block** — slash command to embed a task board or month calendar inside any
   page, optionally filtered by label, with the same drag & drop and task edit modal.

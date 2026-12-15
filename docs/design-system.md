@@ -4,7 +4,7 @@ Dokumen ini adalah aturan pemakaian. Nilai sebenarnya ada di
 `src/styles/tokens.css`; jika ada konflik, `tokens.css` yang menang, lalu
 perbarui dokumen ini.
 
-Dokumen ini mencerminkan keadaan repo per **15 Des 2026** (rilis v1.9.0).
+Dokumen ini mencerminkan keadaan repo per **16 Des 2026** (rilis v1.10.0).
 
 ---
 
@@ -253,12 +253,12 @@ Line height: `--lh-tight` (1.2), `--lh-snug` (1.3), `--lh-normal` (1.5).
 | Error | Teks `--danger`, latar `--danger-soft`. |
 | Scrim dialog | `--overlay-scrim` atau `rgba(0,0,0,0.55)`; modal utama saat ini memakai `rgba(0,0,0,0.55)` + backdrop-filter. |
 | Chip label | Teks/border `--label-<nama>`, latar netral (`--bg-tertiary`), radius full, font `--fs-xs`; selected menambah latar `--label-<nama>-soft`. |
-| Kartu (board task) | `--bg-elevated`, border `--border-color`, radius `--radius-md`, body flex kolom (judul, labels wrap, tanggal). |
+| Kartu (board task) | `--bg-elevated`, border `--border-color`, radius `--radius-md`, body flex kolom (judul, labels wrap, tanggal); board 620px, kolom scroll mandiri. |
 | Tanggal tenggat | `--text-tertiary` default, `--danger` kalau lewat, `--warning` untuk hari ini/H-1. |
 
 Target sentuh minimal 44×44px di layar sentuh (`--touch-target`).
 
-### 5.1 Z-index (aktual per v1.9.0)
+### 5.1 Z-index (aktual per v1.10.0)
 
 Token `--z-*` di `tokens.css` ada, tetapi komponen saat ini memakai angka
 langsung. Lapisan yang berjalan:

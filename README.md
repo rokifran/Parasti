@@ -562,8 +562,9 @@ pnpm run test:mcp   # run the end-to-end test suite
 ```
 
 It can import Markdown, inspect and search pages, manage tasks and calendar events,
-create projects, upload images, and browse labels (`list_labels`, `find_by_label`).
-`get_config` reports enabled modules and the institution timezone.
+create projects, upload images, and manage labels (`list_labels`, `find_by_label`,
+`set_labels`; `labelIds` on create/update tools). `get_config` reports enabled modules
+and the institution timezone.
 
 Client configuration for Claude Desktop, Cursor and Zed, plus the full tool list, is in
 [`mcp/README.md`](mcp/README.md).

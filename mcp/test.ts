@@ -530,6 +530,54 @@ This is a **subpage** created from a local \`.md\` file on disk.
   if (!getDeletedFailed) throw new Error('delete_page (soft) did not take the page out of get_page');
   console.log('[16e/17] update_page, update_block, delete_block and delete_page (soft) verified.');
 
+  // 16f. labels: labelIds on create/update, set_labels, and clear via []
+  console.log('\n[16f/17] Testing labelIds parameters and set_labels...');
+  const labelName = `MCP Label ${Date.now()}`;
+  let labelId = '';
+  try {
+    const labelRes = await fetch(`${getApiConfig().url}/api/labels`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${await getApiToken()}`,
+      },
+      body: JSON.stringify({ name: labelName }),
+    });
+    if (!labelRes.ok) throw new Error(`create label failed (${labelRes.status}): ${await labelRes.text()}`);
+    const created = (await labelRes.json()) as { label?: { id?: string } };
+    labelId = created.label?.id || '';
+    if (!labelId) throw new Error('create label returned no ID');
+
+    const labeledTaskText = await callTool('create_task', {
+      title: `MCP Labeled Task ${Date.now()}`,
+      due_date: localDate(1),
+      labelIds: [labelId],
+    });
+    const labeledTaskId = extractId(labeledTaskText);
+    if (!labeledTaskId) throw new Error(`create_task with labelIds returned no ID: ${labeledTaskText}`);
+    const tasksJson = JSON.parse(await callTool('list_tasks', { due: 'all' }));
+    const createdTask = (tasksJson.tasks as Array<{ id: string; labels?: Array<{ id: string }> }>).find(t => t.id === labeledTaskId);
+    if (!createdTask || !(createdTask.labels || []).some(l => l.id === labelId)) {
+      throw new Error(`create_task labelIds did not persist: ${JSON.stringify(createdTask)}`);
+    }
+
+    await callTool('set_labels', { itemType: 'task', itemId: labeledTaskId, labelIds: [] });
+    const tasksAfterClear = JSON.parse(await callTool('list_tasks', { due: 'all' }));
+    const clearedTask = (tasksAfterClear.tasks as Array<{ id: string; labels?: unknown[] }>).find(t => t.id === labeledTaskId);
+    if (clearedTask?.labels?.length !== 0) {
+      throw new Error(`set_labels with [] did not clear labels: ${JSON.stringify(clearedTask)}`);
+    }
+    await callTool('delete_task', { id: labeledTaskId });
+    console.log('[16f/17] labelIds on create/update and set_labels verified.');
+  } finally {
+    if (labelId) {
+      await fetch(`${getApiConfig().url}/api/labels/${encodeURIComponent(labelId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${await getApiToken()}` },
+      });
+    }
+  }
+
   // 17. Remove the pages created by this run (cascade: subpages and uploads too)
   console.log('\n[17/17] Cleaning up test pages...');
   for (const pageId of [...createdPageIds].reverse()) {

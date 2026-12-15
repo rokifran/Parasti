@@ -119,6 +119,25 @@ async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promi
   return (await res.json()) as T;
 }
 
+// Label IDs go straight to the REST API, which replaces the whole set.
+const labelIdsParam = z
+  .array(z.string())
+  .max(20)
+  .optional()
+  .describe('Label IDs from list_labels (max 20). Replaces the whole label set; pass [] to clear. Omit to keep the current labels (on create: no labels).');
+
+function labelErrorHint(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return message.includes('Label not found') ? '. Run list_labels to get valid label IDs.' : '';
+}
+
+async function setPageLabels(pageId: string, labelIds: string[]): Promise<void> {
+  await apiRequest(`/api/pages/${encodeURIComponent(pageId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ label_ids: labelIds }),
+  });
+}
+
 // Supported image types for upload_image. The server stores the multipart
 // part's MIME type, and the UI picks an image block from it.
 const IMAGE_MIME_TYPES: Record<string, string> = {
@@ -427,8 +446,9 @@ server.tool(
     event_date: z.string().describe('Event date in YYYY-MM-DD format'),
     start_time: z.string().optional().describe('Start time in HH:MM (24h). Omit for an all-day event.'),
     end_time: z.string().optional().describe('End time in HH:MM (24h). Omit for an all-day event.'),
+    labelIds: labelIdsParam,
   },
-  async ({ title, event_date, start_time, end_time }) => {
+  async ({ title, event_date, start_time, end_time, labelIds }) => {
     try {
       const res = await apiRequest<{ event: any }>('/api/events', {
         method: 'POST',
@@ -437,6 +457,7 @@ server.tool(
           event_date,
           start_time: start_time?.trim() || null,
           end_time: end_time?.trim() || null,
+          ...(labelIds !== undefined ? { label_ids: labelIds } : {}),
         }),
       });
 
@@ -457,7 +478,7 @@ server.tool(
     } catch (err: any) {
       return {
         isError: true,
-        content: [{ type: 'text', text: `Failed to create event: ${err.message}` }],
+          content: [{ type: 'text', text: `Failed to create event: ${err.message}${labelErrorHint(err)}` }],
       };
     }
   }
@@ -526,15 +547,16 @@ server.tool(
 // Tool: update_event
 server.tool(
   'update_event',
-  'Update a calendar event in Parasti. Replace total: semua field harus diisi. Bukan partial update.',
+  'Update a calendar event in Parasti. Replace total: semua field harus diisi. Bukan partial update. Labels are replaced only when labelIds is passed; omit it to keep the current labels.',
   {
     eventId: z.string().describe('ID of the event to update'),
     title: z.string().describe('New event title'),
     event_date: z.string().describe('New event date in YYYY-MM-DD format'),
     start_time: z.string().optional().describe('New start time in HH:MM (24h). Omit for an all-day event.'),
     end_time: z.string().optional().describe('New end time in HH:MM (24h). Omit for an all-day event.'),
+    labelIds: labelIdsParam,
   },
-  async ({ eventId, title, event_date, start_time, end_time }) => {
+  async ({ eventId, title, event_date, start_time, end_time, labelIds }) => {
     try {
       const res = await apiRequest<{ event: any }>(`/api/events/${encodeURIComponent(eventId)}`, {
         method: 'PUT',
@@ -543,6 +565,7 @@ server.tool(
           event_date,
           start_time: start_time?.trim() || null,
           end_time: end_time?.trim() || null,
+          ...(labelIds !== undefined ? { label_ids: labelIds } : {}),
         }),
       });
 
@@ -563,7 +586,7 @@ server.tool(
     } catch (err: any) {
       return {
         isError: true,
-        content: [{ type: 'text', text: `Failed to update event: ${err.message}` }],
+          content: [{ type: 'text', text: `Failed to update event: ${err.message}${labelErrorHint(err)}` }],
       };
     }
   }
@@ -711,6 +734,58 @@ server.tool(
   }
 );
 
+// Tool: set_labels
+server.tool(
+  'set_labels',
+  'Replace the whole label set on one item (page, task or event). Pass itemType, itemId and labelIds; pass [] to clear all labels. Use list_labels to find label IDs.',
+  {
+    itemType: z.enum(['page', 'task', 'event']).describe('Kind of item: page (includes projects), task, or event.'),
+    itemId: z.string().describe('ID of the page, task or event'),
+    labelIds: z.array(z.string()).max(20).describe('Label IDs from list_labels (max 20). Replaces the whole set; [] clears all labels.'),
+  },
+  async ({ itemType, itemId, labelIds }) => {
+    try {
+      if (itemType === 'page') {
+        await setPageLabels(itemId, labelIds);
+      } else if (itemType === 'task') {
+        await apiRequest(`/api/tasks/${encodeURIComponent(itemId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ label_ids: labelIds }),
+        });
+      } else {
+        // PUT /events/:id is a full replace, so read the current event first.
+        const res = await apiRequest<{ events: any[] }>('/api/events');
+        const event = (res.events || []).find(e => e.id === itemId);
+        if (!event) {
+          return {
+            isError: true,
+            content: [{ type: 'text', text: `Event ${itemId} tidak ditemukan. Jalankan list_events dulu untuk mengambil ID yang benar.` }],
+          };
+        }
+        await apiRequest(`/api/events/${encodeURIComponent(itemId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            title: event.title,
+            event_date: event.event_date,
+            start_time: event.start_time,
+            end_time: event.end_time,
+            label_ids: labelIds,
+          }),
+        });
+      }
+      const summary = labelIds.length ? `${labelIds.length} label(s)` : 'no labels';
+      return {
+        content: [{ type: 'text', text: `Set ${itemType} ${itemId} labels to ${summary}: ${labelIds.join(', ') || '(none)'}` }],
+      };
+    } catch (err: any) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Failed to set labels: ${err.message}${labelErrorHint(err)}` }],
+      };
+    }
+  }
+);
+
 // Tool: create_task
 server.tool(
   'create_task',
@@ -720,8 +795,9 @@ server.tool(
     due_date: z.string().describe('Due date in YYYY-MM-DD format'),
     due_time: z.string().optional().describe('Optional time in HH:MM (24h). Omit for an all-day task.'),
     pageId: z.string().optional().describe('Optional page ID to link the task to. The page must belong to the token owner (run list_pages to get IDs). Omit for an unlinked task.'),
+    labelIds: labelIdsParam,
   },
-  async ({ title, due_date, due_time, pageId }) => {
+  async ({ title, due_date, due_time, pageId, labelIds }) => {
     try {
       const res = await apiRequest<{ task: any }>('/api/tasks', {
         method: 'POST',
@@ -730,6 +806,7 @@ server.tool(
           due_date,
           due_time: due_time?.trim() || null,
           page_id: pageId?.trim() || null,
+          ...(labelIds !== undefined ? { label_ids: labelIds } : {}),
         }),
       });
       const task = res.task;
@@ -744,9 +821,10 @@ server.tool(
         ],
       };
     } catch (err: any) {
-      const hint = err.message.includes('Page not found')
-        ? '. The pageId was not found or is not yours: run list_pages to get valid IDs.'
-        : '';
+      const hint =
+        (err.message.includes('Page not found')
+          ? '. The pageId was not found or is not yours: run list_pages to get valid IDs.'
+          : '') + labelErrorHint(err);
       return {
         isError: true,
         content: [{ type: 'text', text: `Failed to create task: ${err.message}${hint}` }],
@@ -788,7 +866,7 @@ server.tool(
 // Tool: update_task
 server.tool(
   'update_task',
-  'Update a Parasti task: rename it, reschedule it, reopen it, cancel it, or link/unlink a page. Partial update: only the fields you pass are changed.',
+  'Update a Parasti task: rename it, reschedule it, reopen it, cancel it, link/unlink a page, or replace its labels. Partial update: only the fields you pass are changed.',
   {
     id: z.string().describe('ID of the task to update'),
     title: z.string().optional().describe('New title, 1-200 characters. Omit to keep the current one.'),
@@ -796,8 +874,9 @@ server.tool(
     due_time: z.string().optional().describe('New time in HH:MM (24h). Pass an empty string to clear the time (all-day task). Omit to keep the current one.'),
     status: z.enum(['open', 'done', 'cancelled']).optional().describe("New status. 'open' reopens a done or cancelled task, 'cancelled' abandons it. Omit to keep the current one."),
     pageId: z.string().optional().describe('Page ID to link the task to (must belong to the token owner). Pass an empty string to unlink. Omit to keep the current link.'),
+    labelIds: labelIdsParam,
   },
-  async ({ id, title, due_date, due_time, status, pageId }) => {
+  async ({ id, title, due_date, due_time, status, pageId, labelIds }) => {
     try {
       const body: Record<string, unknown> = {};
       if (title !== undefined) body.title = title;
@@ -806,6 +885,7 @@ server.tool(
       if (due_time !== undefined) body.due_time = due_time === '' ? null : due_time;
       if (status !== undefined) body.status = status;
       if (pageId !== undefined) body.page_id = pageId === '' ? null : pageId;
+      if (labelIds !== undefined) body.label_ids = labelIds;
 
       if (Object.keys(body).length === 0) {
         return {
@@ -813,7 +893,7 @@ server.tool(
           content: [
             {
               type: 'text',
-              text: 'Nothing to update: pass at least one of title, due_date, due_time, status, pageId.',
+              text: 'Nothing to update: pass at least one of title, due_date, due_time, status, pageId, labelIds.',
             },
           ],
         };
@@ -835,9 +915,10 @@ server.tool(
         ],
       };
     } catch (err: any) {
-      const hint = err.message.includes('Page not found')
-        ? '. The pageId was not found or is not yours: run list_pages to get valid IDs.'
-        : '';
+      const hint =
+        (err.message.includes('Page not found')
+          ? '. The pageId was not found or is not yours: run list_pages to get valid IDs.'
+          : '') + labelErrorHint(err);
       return {
         isError: true,
         content: [{ type: 'text', text: `Failed to update task: ${err.message}${hint}` }],
@@ -909,8 +990,9 @@ server.tool(
   {
     title: z.string().describe('Project title'),
     icon: z.string().max(32).optional().describe('Optional emoji or icon, max 32 characters. Defaults to 📁.'),
+    labelIds: labelIdsParam,
   },
-  async ({ title, icon }) => {
+  async ({ title, icon, labelIds }) => {
     try {
       const res = await apiRequest<{ page: any }>('/api/pages', {
         method: 'POST',
@@ -923,10 +1005,13 @@ server.tool(
 
       const page = res.page;
       try {
-        // POST /api/pages cannot set is_project; only PUT accepts the flag.
+        // POST /api/pages cannot set is_project or label_ids; only PUT accepts them.
         await apiRequest(`/api/pages/${encodeURIComponent(page.id)}`, {
           method: 'PUT',
-          body: JSON.stringify({ is_project: true }),
+          body: JSON.stringify({
+            is_project: true,
+            ...(labelIds !== undefined ? { label_ids: labelIds } : {}),
+          }),
         });
       } catch (err: any) {
         return {
@@ -934,7 +1019,7 @@ server.tool(
           content: [
             {
               type: 'text',
-              text: `Page "${page.title}" was created as a normal page (ID: ${page.id}), but marking it as a project failed: ${err.message}`,
+              text: `Page "${page.title}" was created as a normal page (ID: ${page.id}), but marking it as a project or setting labels failed: ${err.message}${labelErrorHint(err)}`,
             },
           ],
         };
@@ -998,8 +1083,9 @@ server.tool(
     title: z.string().describe('Page title'),
     icon: z.string().max(32).optional().describe('Optional emoji or icon, max 32 characters.'),
     parentId: z.string().optional().describe('Optional parent page ID. Omit to create a root page.'),
+    labelIds: labelIdsParam,
   },
-  async ({ title, icon, parentId }) => {
+  async ({ title, icon, parentId, labelIds }) => {
     try {
       const parent = parentId?.trim() || null;
       if (parent) {
@@ -1028,6 +1114,22 @@ server.tool(
       });
 
       const page = res.page;
+      if (labelIds !== undefined) {
+        try {
+          // POST /api/pages does not accept label_ids; only PUT does.
+          await setPageLabels(page.id, labelIds);
+        } catch (err: any) {
+          return {
+            isError: true,
+            content: [
+              {
+                type: 'text',
+                text: `Page "${page.title}" was created (ID: ${page.id}), but setting labels failed: ${err.message}${labelErrorHint(err)}`,
+              },
+            ],
+          };
+        }
+      }
       const location = parent ? `under parent ${parent}` : 'at root level';
       return {
         content: [
@@ -1049,7 +1151,7 @@ server.tool(
 // Tool: update_page
 server.tool(
   'update_page',
-  'Update a Parasti page: rename it, change its icon, toggle full-width, set or clear the cover, or favorite/unfavorite it. Partial update: only the fields you pass are changed. Moving a page is done with move_page.',
+  'Update a Parasti page: rename it, change its icon, toggle full-width, set or clear the cover, favorite/unfavorite it, or replace its labels. Partial update: only the fields you pass are changed. Moving a page is done with move_page.',
   {
     pageId: z.string().describe('ID of the page to update'),
     title: z.string().optional().describe('New page title. Omit to keep the current one.'),
@@ -1057,8 +1159,9 @@ server.tool(
     fullWidth: z.boolean().optional().describe('Toggle the page layout between full width and normal. Omit to keep the current one.'),
     cover: z.string().optional().describe('Cover image: a gradient/URL string. Pass an empty string to remove the cover. Omit to keep the current one.'),
     isFavorite: z.boolean().optional().describe('Add to or remove from favorites. Omit to keep the current one.'),
+    labelIds: labelIdsParam,
   },
-  async ({ pageId, title, icon, fullWidth, cover, isFavorite }) => {
+  async ({ pageId, title, icon, fullWidth, cover, isFavorite, labelIds }) => {
     try {
       const body: Record<string, unknown> = {};
       if (title !== undefined) body.title = title;
@@ -1066,6 +1169,7 @@ server.tool(
       if (fullWidth !== undefined) body.full_width = fullWidth;
       if (cover !== undefined) body.cover = cover;
       if (isFavorite !== undefined) body.is_favorite = isFavorite;
+      if (labelIds !== undefined) body.label_ids = labelIds;
 
       if (Object.keys(body).length === 0) {
         return {
@@ -1073,7 +1177,7 @@ server.tool(
           content: [
             {
               type: 'text',
-              text: 'Nothing to update: pass at least one of title, icon, fullWidth, cover, isFavorite.',
+              text: 'Nothing to update: pass at least one of title, icon, fullWidth, cover, isFavorite, labelIds.',
             },
           ],
         };
@@ -1095,7 +1199,7 @@ server.tool(
     } catch (err: any) {
       return {
         isError: true,
-        content: [{ type: 'text', text: `Failed to update page: ${err.message}` }],
+        content: [{ type: 'text', text: `Failed to update page: ${err.message}${labelErrorHint(err)}` }],
       };
     }
   }

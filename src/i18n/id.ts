@@ -607,6 +607,8 @@ export const id: Record<TranslationKey, string> = {
   'tasks.prevMonth': 'Bulan sebelumnya',
   'tasks.nextMonth': 'Bulan berikutnya',
   'tasks.monthFilter': 'Filter bulan',
+  'tasks.filterLabel': 'Label',
+  'tasks.allLabels': 'Semua label',
   'tasks.select': 'Pilih',
   'tasks.selectAll': 'Pilih semua',
   'tasks.clearSelection': 'Hapus pilihan',

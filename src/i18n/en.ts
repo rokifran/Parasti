@@ -606,6 +606,8 @@ export const en = {
   'tasks.prevMonth': 'Previous month',
   'tasks.nextMonth': 'Next month',
   'tasks.monthFilter': 'Month filter',
+  'tasks.filterLabel': 'Label',
+  'tasks.allLabels': 'All labels',
   'tasks.select': 'Select',
   'tasks.selectAll': 'Select all',
   'tasks.clearSelection': 'Clear selection',

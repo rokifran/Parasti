@@ -607,6 +607,8 @@ export const es: Record<TranslationKey, string> = {
   'tasks.prevMonth': 'Mes anterior',
   'tasks.nextMonth': 'Mes siguiente',
   'tasks.monthFilter': 'Filtro de mes',
+  'tasks.filterLabel': 'Etiqueta',
+  'tasks.allLabels': 'Todas las etiquetas',
   'tasks.select': 'Seleccionar',
   'tasks.selectAll': 'Seleccionar todo',
   'tasks.clearSelection': 'Quitar selección',

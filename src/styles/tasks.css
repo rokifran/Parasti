@@ -306,7 +306,10 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
+  /* Same height as the embedded board/calendar body so each column scrolls
+     independently instead of growing the page. */
+  height: 620px;
 }
 
 .tasks-column {
@@ -317,7 +320,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 180px;
+  min-height: 0;
 }
 
 .tasks-column--drop {
@@ -345,7 +348,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 40px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .task-card {
@@ -524,17 +529,6 @@
 
 .task-view-body .tasks-board {
   height: 100%;
-  align-items: stretch;
-}
-
-.task-view-body .tasks-column {
-  min-height: 0;
-}
-
-.task-view-body .tasks-cards {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .tasks-month-title {

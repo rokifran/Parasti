@@ -3,10 +3,10 @@
 // browser's or the server's clock. List view adds a month filter with the
 // same chevron navigation as the board in TaskViewBlock.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
-import type { Task, TaskPriority } from '../types';
+import type { Label, Task, TaskPriority } from '../types';
 import { todayIn, addDays } from '../../server/shared/tasks';
 import { useConfig } from '../contexts/ConfigContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -44,8 +44,11 @@ export function TasksPage() {
   const view: 'list' | 'board' = params.get('view') === 'board' ? 'board' : 'list';
   const monthParam = params.get('month') || '';
   const month = MONTH_RE.test(monthParam) ? monthParam : 'all';
+  const labelParam = params.get('label') || '';
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [labels, setLabels] = useState<Label[]>([]);
   const [loading, setLoading] = useState(true);
+  const [labelsLoaded, setLabelsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
@@ -69,6 +72,21 @@ export function TasksPage() {
   const [confirmBulk, setConfirmBulk] = useState(false);
   const [bulkRemoving, setBulkRemoving] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    api.labels.list()
+      .then(res => { if (active) setLabels(res.labels); })
+      .catch(err => { console.error('Failed to load labels', err); })
+      .finally(() => { if (active) setLabelsLoaded(true); });
+    return () => { active = false; };
+  }, []);
+
+  // A stored label id that no longer exists (label deleted) reads as "all".
+  const labelId = labelParam && (!labelsLoaded || labels.some(l => l.id === labelParam)) ? labelParam : '';
+  const visibleTasks = useMemo(() => (
+    labelId ? tasks.filter(tk => tk.labels?.some(l => l.id === labelId)) : tasks
+  ), [tasks, labelId]);
+
   // Keep the default date correct if config arrives after the first render.
   useEffect(() => {
     setDueDate(ymdIn(config.timezone));
@@ -80,13 +98,11 @@ export function TasksPage() {
     setError(null);
     const monthRange = month === 'all' ? {} : { from: `${month}-01`, to: `${month}-31` };
     const q =
-      view === 'board'
-        ? { due: 'all', ...monthRange }
-        : tab === 'done'
-          ? { due: 'all', status: 'done', ...monthRange }
-          : tab === 'all'
-            ? { due: 'all', ...monthRange }
-            : { due: tab, ...monthRange };
+      tab === 'done'
+        ? { due: 'all', status: 'done', ...monthRange }
+        : tab === 'all'
+          ? { due: 'all', ...monthRange }
+          : { due: tab, ...monthRange };
     api.tasks.list(q)
       .then(res => {
         if (!active) return;
@@ -107,7 +123,7 @@ export function TasksPage() {
   // Filter changes invalidate the selection (both list and board).
   useEffect(() => {
     setSelected(new Set());
-  }, [tab, view, month]);
+  }, [tab, view, month, labelId]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,6 +182,11 @@ export function TasksPage() {
   const setMonth = (value: string) => {
     const next = new URLSearchParams(params);
     if (value === 'all') next.delete('month'); else next.set('month', value);
+    setParams(next);
+  };
+  const setLabel = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set('label', value); else next.delete('label');
     setParams(next);
   };
   const stepMonth = (n: number) => {
@@ -280,13 +301,22 @@ export function TasksPage() {
             <ChevronRightSmallIcon size={14} />
           </button>
         </div>
+        <select
+          className="task-view-label-filter"
+          value={labelId}
+          onChange={e => setLabel(e.target.value)}
+          aria-label={t('tasks.filterLabel')}
+        >
+          <option value="">{t('tasks.allLabels')}</option>
+          {labels.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
         {month !== 'all' && (
           <span className="tasks-month-title">
             {new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(cursor)}
           </span>
         )}
       </div>
-      {tasks.length > 0 && (
+      {visibleTasks.length > 0 && (
         <div className="tasks-selection-bar">
           {!selectMode ? (
             <button type="button" className="tasks-tab" onClick={() => setSelectMode(true)}>
@@ -298,10 +328,10 @@ export function TasksPage() {
                 type="button"
                 className="tasks-tab"
                 onClick={() => setSelected(prev => (
-                  prev.size === tasks.length ? new Set() : new Set(tasks.map(tk => tk.id))
+                  prev.size === visibleTasks.length ? new Set() : new Set(visibleTasks.map(tk => tk.id))
                 ))}
               >
-                {selected.size === tasks.length ? t('tasks.clearSelection') : t('tasks.selectAll')}
+                {selected.size === visibleTasks.length ? t('tasks.clearSelection') : t('tasks.selectAll')}
               </button>
               <button
                 type="button"
@@ -367,7 +397,7 @@ export function TasksPage() {
         <div className="tasks-empty">…</div>
       ) : view === 'board' ? (
         <TaskBoard
-          tasks={tasks}
+          tasks={visibleTasks}
           today={today}
           onToggle={toggle}
           onOpen={setEditing}
@@ -377,11 +407,11 @@ export function TasksPage() {
           selected={selected}
           onToggleSelect={toggleSelected}
         />
-      ) : tasks.length === 0 ? (
+      ) : visibleTasks.length === 0 ? (
         <div className="tasks-empty">{t('tasks.noTasks')}</div>
       ) : (
         <ul className="tasks-list">
-          {tasks.map(task => {
+          {visibleTasks.map(task => {
             const isDone = task.status === 'done';
             const isSelected = selected.has(task.id);
             return (

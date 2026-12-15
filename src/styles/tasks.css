@@ -12,7 +12,7 @@
 .tasks-header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -25,6 +25,42 @@
   font-weight: var(--fw-semibold);
   color: var(--text-primary);
 }
+
+.tasks-view-tabs {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 2px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 2px;
+}
+
+.tasks-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tasks-filters .tasks-tabs,
+.tasks-filters .tasks-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 2px;
+}
+
+.tasks-month-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 6px;
+}
+
 
 .tasks-tabs {
   display: inline-flex;
@@ -265,12 +301,6 @@
 
 /* Board view (T12): three status columns, HTML5-native drag and drop. */
 
-.tasks-view-tabs {
-  display: inline-flex;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
 
 .tasks-board {
   display: grid;
@@ -325,6 +355,21 @@
   padding: 8px 10px;
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.task-card > .tasks-check {
+  margin-top: 1px;
+}
+
+.task-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .task-card[draggable="true"] {
@@ -347,8 +392,20 @@
 .task-card-title {
   font-size: var(--fs-sm);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.task-card-labels {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+}
+
+.task-card-labels .label-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .task-card-title--high {
@@ -478,4 +535,57 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+}
+
+.tasks-month-title {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+
+/* Bulk selection (list view). */
+
+.tasks-selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tasks-bulk-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tasks-bulk-delete:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.tasks-bulk-delete:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tasks-row-select {
+  flex: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tasks-row--selected {
+  background: var(--bg-hover);
+}
+
+.task-card--selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }

@@ -28,6 +28,9 @@ interface Props {
   onOpen: (task: Task) => void;
   onMove: (id: string, status: Task['status']) => void;
   moveError: boolean;
+  selectMode?: boolean;
+  selected?: Set<string>;
+  onToggleSelect?: (id: string) => void;
 }
 
 // Shared with the list view so both render due dates the same way.
@@ -39,7 +42,7 @@ export function formatDue(task: Task, language: string): string {
   return task.due_time ? `${date} · ${task.due_time}` : date;
 }
 
-export function TaskBoard({ tasks, today, onToggle, onOpen, onMove, moveError }: Props) {
+export function TaskBoard({ tasks, today, onToggle, onOpen, onMove, moveError, selectMode = false, selected, onToggleSelect }: Props) {
   const { t, language } = useLanguage();
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStatus, setOverStatus] = useState<Task['status'] | null>(null);
@@ -92,27 +95,39 @@ export function TaskBoard({ tasks, today, onToggle, onOpen, onMove, moveError }:
                 ? <span className="tasks-empty">{t('tasks.dropHere')}</span>
                 : cards.map(task => {
                     const isDone = task.status === 'done';
-                    return (
-                      <div
-                        key={task.id}
-                        className={`task-card${isDone ? ' task-card--done' : ''}`}
-                        draggable
-                        role="button"
-                        tabIndex={0}
-                        onDragStart={e => {
-                          e.dataTransfer.effectAllowed = 'move';
-                          e.dataTransfer.setData('text/plain', task.id);
-                          setDragId(task.id);
-                        }}
-                        onDragEnd={() => { setDragId(null); setOverStatus(null); }}
-                        onClick={() => onOpen(task)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onOpen(task);
-                          }
-                        }}
-                      >
+                      const isSelected = selected?.has(task.id) ?? false;
+                      return (
+                        <div
+                          key={task.id}
+                          className={`task-card${isDone ? ' task-card--done' : ''}${isSelected ? ' task-card--selected' : ''}`}
+                          draggable={!selectMode}
+                          role="button"
+                          tabIndex={0}
+                          onDragStart={e => {
+                            if (selectMode) { e.preventDefault(); return; }
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', task.id);
+                            setDragId(task.id);
+                          }}
+                          onDragEnd={() => { setDragId(null); setOverStatus(null); }}
+                          onClick={() => { if (selectMode) onToggleSelect?.(task.id); else onOpen(task); }}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              if (selectMode) onToggleSelect?.(task.id); else onOpen(task);
+                            }
+                          }}
+                        >
+                          {selectMode && (
+                            <input
+                              type="checkbox"
+                              className="tasks-row-select"
+                              checked={isSelected}
+                              onClick={e => e.stopPropagation()}
+                              onChange={() => onToggleSelect?.(task.id)}
+                              aria-label={t('tasks.selectTask', { title: task.title })}
+                            />
+                          )}
                         <button
                           type="button"
                           className={`tasks-check${isDone ? ' tasks-check--done' : ''}`}
@@ -123,16 +138,20 @@ export function TaskBoard({ tasks, today, onToggle, onOpen, onMove, moveError }:
                         >
                           {isDone && <CheckIcon size={12} />}
                         </button>
-                        <span className={`task-card-title${task.priority === 'high' ? ' task-card-title--high' : ''}${task.priority === 'low' ? ' task-card-title--low' : ''}`}>
-                          {task.priority === 'high' && <span className="task-prio-flag" aria-hidden="true">❗</span>}
-                          {task.title}
-                        </span>
-                        {task.labels?.map(l => (
-                          <LabelChip key={l.id} label={l} />
-                        ))}
-                        <span className={`task-card-date${task.due_date < today ? ' task-card-date--danger' : task.due_date === tomorrow ? ' task-card-date--warning' : ''}`}>
-                          {formatDue(task, language)}
-                        </span>
+                        <div className="task-card-body">
+                          <span className={`task-card-title${task.priority === 'high' ? ' task-card-title--high' : ''}${task.priority === 'low' ? ' task-card-title--low' : ''}`}>
+                            {task.priority === 'high' && <span className="task-prio-flag" aria-hidden="true">❗</span>}
+                            {task.title}
+                          </span>
+                          {task.labels && task.labels.length > 0 && (
+                            <div className="task-card-labels">
+                              {task.labels.map(l => <LabelChip key={l.id} label={l} />)}
+                            </div>
+                          )}
+                          <span className={`task-card-date${task.due_date < today ? ' task-card-date--danger' : task.due_date === tomorrow ? ' task-card-date--warning' : ''}`}>
+                            {formatDue(task, language)}
+                          </span>
+                        </div>
                       </div>
                     );
                   })}

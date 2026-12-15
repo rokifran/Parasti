@@ -1,6 +1,7 @@
-// Tasks page: four bucket tabs (overdue / today / upcoming / done) over the
+// Tasks page: bucket tabs (all / overdue / today / upcoming / done) over the
 // /api/tasks CRUD. "Today" always follows the institution's TIMEZONE, not the
-// browser's or the server's clock.
+// browser's or the server's clock. List view adds a month filter with the
+// same chevron navigation as the board in TaskViewBlock.
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -12,12 +13,15 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { TaskEditModal } from './TaskEditModal';
 import { LabelChip } from './LabelChip';
-import { CheckIcon, CheckSquareIcon, LoaderIcon, PlusIcon, TrashIcon } from './Icons';
+import { CheckIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightSmallIcon, LoaderIcon, PlusIcon, TrashIcon } from './Icons';
 import { TaskBoard, formatDue } from './TaskBoard';
+import { addMonths } from './CalendarView';
 
-type Tab = 'overdue' | 'today' | 'upcoming' | 'done';
+type Tab = 'all' | 'overdue' | 'today' | 'upcoming' | 'done';
 
-const TABS: Tab[] = ['overdue', 'today', 'upcoming', 'done'];
+const TABS: Tab[] = ['all', 'overdue', 'today', 'upcoming', 'done'];
+
+const MONTH_RE = /^\d{4}-\d{2}$/;
 
 function ymdIn(timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -32,11 +36,14 @@ export function TasksPage() {
   const { t, language } = useLanguage();
   const { config } = useConfig();
   const tomorrow = addDays(todayIn(config.timezone), 1);
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>('all');
   const [params, setParams] = useSearchParams();
   // URL is the source of truth for the view, so back/forward work; anything
-  // but ?view=board falls back to the list.
+  // but ?view=board falls back to the list. ?month=YYYY-MM (list only, absent
+  // = all months) scopes the list the same way the board scopes a month.
   const view: 'list' | 'board' = params.get('view') === 'board' ? 'board' : 'list';
+  const monthParam = params.get('month') || '';
+  const month = MONTH_RE.test(monthParam) ? monthParam : 'all';
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +51,11 @@ export function TasksPage() {
   const [title, setTitle] = useState('');
   const [moveError, setMoveError] = useState(false);
   const [today, setToday] = useState<string>(() => todayIn(config.timezone));
+  // The month cursor is derived from ?month= (or today when "all"), so
+  // back/forward keeps the chevrons aligned with the list.
+  const cursor = MONTH_RE.test(month)
+    ? new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1)
+    : new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1);
   const [dueDate, setDueDate] = useState(() => ymdIn(config.timezone));
   const [dueTime, setDueTime] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('normal');
@@ -52,6 +64,10 @@ export function TasksPage() {
   const [editing, setEditing] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const [bulkRemoving, setBulkRemoving] = useState(false);
 
   // Keep the default date correct if config arrives after the first render.
   useEffect(() => {
@@ -62,13 +78,16 @@ export function TasksPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    const params =
+    const monthRange = month === 'all' ? {} : { from: `${month}-01`, to: `${month}-31` };
+    const q =
       view === 'board'
-        ? { due: 'all' }
+        ? { due: 'all', ...monthRange }
         : tab === 'done'
-          ? { due: 'all', status: 'done' }
-          : { due: tab };
-    api.tasks.list(params)
+          ? { due: 'all', status: 'done', ...monthRange }
+          : tab === 'all'
+            ? { due: 'all', ...monthRange }
+            : { due: tab, ...monthRange };
+    api.tasks.list(q)
       .then(res => {
         if (!active) return;
         setTasks(res.tasks);
@@ -81,9 +100,14 @@ export function TasksPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, view]);
+  }, [tab, view, month]);
 
   useEffect(() => reload(), [reload]);
+
+  // Filter changes invalidate the selection (both list and board).
+  useEffect(() => {
+    setSelected(new Set());
+  }, [tab, view, month]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,6 +163,41 @@ export function TasksPage() {
     setParams(next);
   };
 
+  const setMonth = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value === 'all') next.delete('month'); else next.set('month', value);
+    setParams(next);
+  };
+  const stepMonth = (n: number) => {
+    const d = addMonths(cursor, n);
+    setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const removeSelected = async () => {
+    if (selected.size === 0) return;
+    setBulkRemoving(true);
+    try {
+      const results = await Promise.allSettled([...selected].map(id => api.tasks.remove(id)));
+      if (results.some(r => r.status === 'rejected')) {
+        console.error('Failed to delete some tasks', results);
+        setError(t('tasks.actionError'));
+      }
+      setSelected(new Set());
+      setConfirmBulk(false);
+      reload();
+    } finally {
+      setBulkRemoving(false);
+    }
+  };
+
   const remove = async () => {
     if (!deleting) return;
     setRemoving(true);
@@ -159,20 +218,6 @@ export function TasksPage() {
     <div className="tasks-page">
       <header className="tasks-header">
         <h1 className="tasks-title"><CheckSquareIcon size={18} /> {t('tasks.title')}</h1>
-        <div className="tasks-tabs" role="tablist">
-          {TABS.map(v => (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={tab === v}
-              className={`tasks-tab ${tab === v ? 'active' : ''}`}
-              onClick={() => setTab(v)}
-            >
-              {t(`tasks.tab.${v}`)}
-            </button>
-          ))}
-        </div>
         <div className="tasks-view-tabs" role="tablist">
           <button
             type="button"
@@ -195,6 +240,89 @@ export function TasksPage() {
         </div>
       </header>
 
+      <div className="tasks-filters">
+        <div className="tasks-tabs" role="tablist">
+          {TABS.map(v => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={tab === v}
+              className={`tasks-tab ${tab === v ? 'active' : ''}`}
+              onClick={() => setTab(v)}
+            >
+              {t(`tasks.tab.${v}`)}
+            </button>
+          ))}
+        </div>
+        <div className="tasks-month-nav" role="group" aria-label={t('tasks.monthFilter')}>
+          <button
+            type="button"
+            className="tasks-tab tasks-month-step"
+            onClick={() => stepMonth(-1)}
+            aria-label={t('tasks.prevMonth')}
+          >
+            <ChevronLeftIcon size={14} />
+          </button>
+          <button
+            type="button"
+            className={`tasks-tab ${month === 'all' ? 'active' : ''}`}
+            onClick={() => setMonth('all')}
+          >
+            {t('tasks.allMonths')}
+          </button>
+          <button
+            type="button"
+            className="tasks-tab tasks-month-step"
+            onClick={() => stepMonth(1)}
+            aria-label={t('tasks.nextMonth')}
+          >
+            <ChevronRightSmallIcon size={14} />
+          </button>
+        </div>
+        {month !== 'all' && (
+          <span className="tasks-month-title">
+            {new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(cursor)}
+          </span>
+        )}
+      </div>
+      {tasks.length > 0 && (
+        <div className="tasks-selection-bar">
+          {!selectMode ? (
+            <button type="button" className="tasks-tab" onClick={() => setSelectMode(true)}>
+              {t('tasks.select')}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="tasks-tab"
+                onClick={() => setSelected(prev => (
+                  prev.size === tasks.length ? new Set() : new Set(tasks.map(tk => tk.id))
+                ))}
+              >
+                {selected.size === tasks.length ? t('tasks.clearSelection') : t('tasks.selectAll')}
+              </button>
+              <button
+                type="button"
+                className="tasks-bulk-delete"
+                disabled={selected.size === 0}
+                onClick={() => setConfirmBulk(true)}
+              >
+                <TrashIcon size={14} />
+                {t('tasks.deleteSelected', { count: selected.size })}
+              </button>
+              <button
+                type="button"
+                className="tasks-tab"
+                onClick={() => { setSelectMode(false); setSelected(new Set()); }}
+              >
+                {t('tasks.cancelSelection')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <form className="tasks-form" onSubmit={add}>
         <input
           className="tasks-form-title"
@@ -245,6 +373,9 @@ export function TasksPage() {
           onOpen={setEditing}
           onMove={move}
           moveError={moveError}
+          selectMode={selectMode}
+          selected={selected}
+          onToggleSelect={toggleSelected}
         />
       ) : tasks.length === 0 ? (
         <div className="tasks-empty">{t('tasks.noTasks')}</div>
@@ -252,11 +383,21 @@ export function TasksPage() {
         <ul className="tasks-list">
           {tasks.map(task => {
             const isDone = task.status === 'done';
+            const isSelected = selected.has(task.id);
             return (
               <li
                 key={task.id}
-                className={`tasks-row ${isDone ? 'tasks-row--done' : ''} tasks-row--${task.bucket}${!isDone && task.due_date === tomorrow && task.bucket === 'upcoming' ? ' tasks-row--h1' : ''}`}
+                className={`tasks-row ${isDone ? 'tasks-row--done' : ''} tasks-row--${task.bucket}${!isDone && task.due_date === tomorrow && task.bucket === 'upcoming' ? ' tasks-row--h1' : ''}${isSelected ? ' tasks-row--selected' : ''}`}
               >
+                {selectMode && (
+                  <input
+                    type="checkbox"
+                    className="tasks-row-select"
+                    checked={isSelected}
+                    onChange={() => toggleSelected(task.id)}
+                    aria-label={t('tasks.selectTask', { title: task.title })}
+                  />
+                )}
                 <button
                   type="button"
                   className={`tasks-check ${isDone ? 'tasks-check--done' : ''}`}
@@ -311,6 +452,16 @@ export function TasksPage() {
         loading={removing}
         onConfirm={remove}
         onCancel={() => { if (!removing) setDeleting(null); }}
+      />
+      <ConfirmDialog
+        open={confirmBulk}
+        title={t('tasks.confirmBulkDeleteTitle', { count: selected.size })}
+        description={t('tasks.confirmDeleteBody')}
+        confirmLabel={t('tasks.deleteSelected', { count: selected.size })}
+        confirmTone="danger"
+        loading={bulkRemoving}
+        onConfirm={removeSelected}
+        onCancel={() => { if (!bulkRemoving) setConfirmBulk(false); }}
       />
     </div>
   );

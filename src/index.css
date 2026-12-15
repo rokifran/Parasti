@@ -1994,7 +1994,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  /* Above .event-modal-backdrop (2100), below .media-lightbox (10000). */
+  z-index: 2200;
   animation: confirm-fade 120ms ease-out;
 }
 @keyframes confirm-fade {

@@ -631,6 +631,7 @@ export const es: Record<TranslationKey, string> = {
   'tasks.actionError': 'Algo salió mal',
   'tasks.viewList': 'Lista',
   'tasks.viewBoard': 'Tablero',
+  'tasks.viewTimeline': 'Cronología',
   'tasks.dropHere': 'Suelta la tarea aquí',
   'tasks.moveFailed': 'No se pudo mover la tarea',
 
@@ -638,6 +639,7 @@ export const es: Record<TranslationKey, string> = {
   'taskView.disabled': 'Las tareas están deshabilitadas',
   'taskView.modeBoard': 'Tablero',
   'taskView.modeCalendar': 'Calendario',
+  'taskView.modeTimeline': 'Cronología',
   'taskView.filterLabel': 'Etiqueta',
   'taskView.allLabels': 'Todas las etiquetas',
   'taskView.empty': 'No hay tareas aquí',

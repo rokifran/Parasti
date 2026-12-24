@@ -631,6 +631,7 @@ export const id: Record<TranslationKey, string> = {
   'tasks.actionError': 'Ada yang salah',
   'tasks.viewList': 'Daftar',
   'tasks.viewBoard': 'Papan',
+  'tasks.viewTimeline': 'Linimasa',
   'tasks.dropHere': 'Letakkan tugas di sini',
   'tasks.moveFailed': 'Gagal memindahkan tugas',
 
@@ -638,6 +639,7 @@ export const id: Record<TranslationKey, string> = {
   'taskView.disabled': 'Tugas dinonaktifkan',
   'taskView.modeBoard': 'Papan',
   'taskView.modeCalendar': 'Kalender',
+  'taskView.modeTimeline': 'Linimasa',
   'taskView.filterLabel': 'Label',
   'taskView.allLabels': 'Semua label',
   'taskView.empty': 'Belum ada tugas di sini',

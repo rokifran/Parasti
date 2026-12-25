@@ -598,6 +598,8 @@ export const en = {
   'tasks.dueTime': 'Time',
   'tasks.timeOptional': 'Time (optional)',
   'tasks.endTime': 's/d (optional)',
+  'tasks.startDate': 'Start (optional)',
+  'tasks.endDate': 'End (optional)',
   'tasks.status': 'Status',
   'tasks.statusOpen': 'Open',
   'tasks.statusDone': 'Done',

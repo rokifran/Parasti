@@ -599,6 +599,8 @@ export const es: Record<TranslationKey, string> = {
   'tasks.dueTime': 'Hora',
   'tasks.timeOptional': 'Hora (opcional)',
   'tasks.endTime': 'hasta (opcional)',
+  'tasks.startDate': 'Inicio (opcional)',
+  'tasks.endDate': 'Fin (opcional)',
   'tasks.status': 'Estado',
   'tasks.statusOpen': 'Abierta',
   'tasks.statusDone': 'Completada',

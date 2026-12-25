@@ -21,6 +21,8 @@ export function TaskEditModal({ task, onClose, onSaved }: Props) {
   const { t } = useLanguage();
   const [title, setTitle] = useState(task.title);
   const [dueDate, setDueDate] = useState(task.due_date);
+  const [startDate, setStartDate] = useState(task.start_date ?? '');
+  const [endDate, setEndDate] = useState(task.end_date ?? '');
   const [dueTime, setDueTime] = useState(task.due_time ?? '');
   const [endTime, setEndTime] = useState(task.end_time ?? '');
   const [status, setStatus] = useState<Task['status']>(task.status);
@@ -48,6 +50,8 @@ export function TaskEditModal({ task, onClose, onSaved }: Props) {
       await api.tasks.update(task.id, {
         title: title.trim(),
         due_date: dueDate,
+        start_date: startDate || null,
+        end_date: endDate || null,
         due_time: dueTime || null,
         end_time: dueTime && endTime ? endTime : null,
         status,
@@ -104,6 +108,16 @@ export function TaskEditModal({ task, onClose, onSaved }: Props) {
               <span>{t('tasks.dueDate')}</span>
               <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} required />
             </label>
+            <div className="event-modal-times">
+              <label className="event-modal-field">
+                <span>{t('tasks.startDate')}</span>
+                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+              </label>
+              <label className="event-modal-field">
+                <span>{t('tasks.endDate')}</span>
+                <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
+              </label>
+            </div>
             <div className="event-modal-times">
               <label className="event-modal-field">
                 <span>{t('tasks.timeOptional')}</span>

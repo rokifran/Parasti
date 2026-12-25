@@ -630,6 +630,7 @@ export const en = {
   'tasks.actionError': 'Something went wrong',
   'tasks.viewList': 'List',
   'tasks.viewBoard': 'Board',
+  'tasks.viewTimeline': 'Timeline',
   'tasks.dropHere': 'Drop task here',
   'tasks.moveFailed': 'Failed to move task',
 
@@ -637,6 +638,7 @@ export const en = {
   'taskView.disabled': 'Tasks are disabled',
   'taskView.modeBoard': 'Board',
   'taskView.modeCalendar': 'Calendar',
+  'taskView.modeTimeline': 'Timeline',
   'taskView.filterLabel': 'Label',
   'taskView.allLabels': 'All labels',
   'taskView.empty': 'No tasks here',

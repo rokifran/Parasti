@@ -10,6 +10,7 @@ import { getTasksCached, invalidateTasks } from '../utils/taskViewCache';
 import { useConfig } from '../contexts/ConfigContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { TaskBoard } from './TaskBoard';
+import { TimelineView } from './TimelineView';
 import { TaskEditModal } from './TaskEditModal';
 import { addMonths, CalendarView, toKey } from './CalendarView';
 import { ChevronLeftIcon, ChevronRightSmallIcon } from './Icons';
@@ -24,7 +25,7 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
   const { hasFeature } = useConfig();
 
   const rawProps = block.props ?? {};
-  const view = rawProps.view === 'calendar' ? 'calendar' : 'board';
+  const view = rawProps.view === 'calendar' ? 'calendar' : rawProps.view === 'timeline' ? 'timeline' : 'board';
   const labelIds = useMemo(() => (
     Array.isArray(rawProps.labels) ? rawProps.labels.filter((x): x is string => typeof x === 'string') : []
   ), [rawProps.labels]);
@@ -97,7 +98,7 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
   const toggle = (task: Task) => patchStatus(task.id, task.status === 'done' ? 'open' : 'done');
   const move = (id: string, status: Task['status']) => patchStatus(id, status);
 
-  const setMode = (next: 'board' | 'calendar') => {
+  const setMode = (next: 'board' | 'calendar' | 'timeline') => {
     if (next === view) return;
     onPropsChange?.(block.id, { ...rawProps, view: next });
   };
@@ -109,6 +110,19 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
   };
 
   const monthTitle = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(cursor);
+  // Same month nav for all three modes; the cursor is local block state and
+  // never touches the URL (T19 D6).
+  const monthNav = (
+    <div className="task-view-toolbar">
+      <button type="button" className="task-view-mode-btn" aria-label={t('tasks.prevMonth')} onClick={() => setCursor(c => addMonths(c, -1))}>
+        <ChevronLeftIcon size={14} />
+      </button>
+      <span className="task-view-month-title">{monthTitle}</span>
+      <button type="button" className="task-view-mode-btn" aria-label={t('tasks.nextMonth')} onClick={() => setCursor(c => addMonths(c, 1))}>
+        <ChevronRightSmallIcon size={14} />
+      </button>
+    </div>
+  );
 
   return (
     <div className="task-view-block">
@@ -128,6 +142,13 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
           >
             {t('taskView.modeCalendar')}
           </button>
+          <button
+            type="button"
+            className={`task-view-mode-btn ${view === 'timeline' ? 'active' : ''}`}
+            onClick={() => setMode('timeline')}
+          >
+            {t('taskView.modeTimeline')}
+          </button>
           <select
             className="task-view-label-filter"
             value={validLabelIds[0] ?? ''}
@@ -146,30 +167,21 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
         <div className="task-view-empty">{t('taskView.empty')}</div>
       ) : view === 'board' ? (
         <>
-          <div className="task-view-toolbar">
-            <button type="button" className="task-view-mode-btn" aria-label="Previous" onClick={() => setCursor(c => addMonths(c, -1))}>
-              <ChevronLeftIcon size={14} />
-            </button>
-            <span className="task-view-month-title">{monthTitle}</span>
-            <button type="button" className="task-view-mode-btn" aria-label="Next" onClick={() => setCursor(c => addMonths(c, 1))}>
-              <ChevronRightSmallIcon size={14} />
-            </button>
-          </div>
+          {monthNav}
           <div className="task-view-body">
             <TaskBoard tasks={filtered} today={today} moveError={moveError} onToggle={toggle} onOpen={setEditing} onMove={move} />
           </div>
         </>
+      ) : view === 'timeline' ? (
+        <>
+          {monthNav}
+          <div className="task-view-body">
+            <TimelineView tasks={filtered} cursor={cursor} today={today} onOpen={setEditing} onToggle={toggle} />
+          </div>
+        </>
       ) : (
         <>
-          <div className="task-view-toolbar">
-            <button type="button" className="task-view-mode-btn" aria-label="Previous" onClick={() => setCursor(c => addMonths(c, -1))}>
-              <ChevronLeftIcon size={14} />
-            </button>
-            <span className="task-view-month-title">{monthTitle}</span>
-            <button type="button" className="task-view-mode-btn" aria-label="Next" onClick={() => setCursor(c => addMonths(c, 1))}>
-              <ChevronRightSmallIcon size={14} />
-            </button>
-          </div>
+          {monthNav}
           <div className="task-view-body">
             {/* Events stay out (K5): a label-filtered view must not show items the
                 filter ignores. */}

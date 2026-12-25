@@ -537,6 +537,104 @@
   margin-left: 4px;
 }
 
+/* Timeline view (T23): month timeline as date-grouped agenda rows. Tokens
+   only; chips reuse the --block-color contract from CalendarView chips. */
+
+.timeline-view {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  overflow-y: auto;
+}
+
+.timeline-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.timeline-group:last-child {
+  border-bottom: none;
+}
+
+.timeline-group-date {
+  flex: none;
+  width: 76px;
+  padding-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.timeline-group-date--today {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.timeline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.timeline-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-left: 3px solid var(--block-color, var(--accent));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--block-color, var(--accent)) 14%, var(--bg-secondary));
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.timeline-chip input {
+  accent-color: var(--block-color, var(--accent));
+  flex: none;
+}
+
+.timeline-chip-title {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-chip-title:hover {
+  text-decoration: underline;
+}
+
+.timeline-chip--done {
+  opacity: 0.55;
+}
+
+.timeline-chip--done .timeline-chip-title {
+  text-decoration: line-through;
+}
+
+.timeline-chip-time {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.timeline-empty {
+  color: var(--text-tertiary);
+  font-size: var(--fs-sm);
+  padding: 16px 12px;
+}
+
 /* Bulk selection (list view). */
 
 .tasks-selection-bar {

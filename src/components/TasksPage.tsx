@@ -15,7 +15,8 @@ import { TaskEditModal } from './TaskEditModal';
 import { LabelChip } from './LabelChip';
 import { CheckIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightSmallIcon, LoaderIcon, PlusIcon, TrashIcon } from './Icons';
 import { TaskBoard, formatDue } from './TaskBoard';
-import { addMonths } from './CalendarView';
+import { addMonths, toKey } from './CalendarView';
+import { TimelineView } from './TimelineView';
 
 type Tab = 'all' | 'overdue' | 'today' | 'upcoming' | 'done';
 
@@ -39,9 +40,12 @@ export function TasksPage() {
   const [tab, setTab] = useState<Tab>('all');
   const [params, setParams] = useSearchParams();
   // URL is the source of truth for the view, so back/forward work; anything
-  // but ?view=board falls back to the list. ?month=YYYY-MM (list only, absent
-  // = all months) scopes the list the same way the board scopes a month.
-  const view: 'list' | 'board' = params.get('view') === 'board' ? 'board' : 'list';
+  // but ?view=board / ?view=timeline falls back to the list. ?month=YYYY-MM
+  // (list only, absent = all months) scopes the list the same way the board
+  // scopes a month; the timeline always shows one month (absent = today's).
+  const viewParam = params.get('view');
+  const view: 'list' | 'board' | 'timeline' =
+    viewParam === 'board' ? 'board' : viewParam === 'timeline' ? 'timeline' : 'list';
   const monthParam = params.get('month') || '';
   const month = MONTH_RE.test(monthParam) ? monthParam : 'all';
   const labelParam = params.get('label') || '';
@@ -157,11 +161,11 @@ export function TasksPage() {
     setTasks(ts => ts.map(tk => (tk.id === id ? { ...tk, status } : tk)));
     try {
       await api.tasks.update(id, { status });
-      if (view === 'board') return; // board state is already correct
+      if (view !== 'list') return; // board/timeline state is already correct
       reload();
     } catch (err) {
       console.error('Failed to update task', err);
-      if (view === 'board') {
+      if (view !== 'list') {
         setTasks(prev);
         setMoveError(true);
       } else {
@@ -173,9 +177,9 @@ export function TasksPage() {
   const toggle = (task: Task) => patchStatus(task.id, task.status === 'done' ? 'open' : 'done');
   const move = (id: string, status: Task['status']) => patchStatus(id, status);
 
-  const setView = (v: 'list' | 'board') => {
+  const setView = (v: 'list' | 'board' | 'timeline') => {
     const next = new URLSearchParams(params);
-    if (v === 'board') next.set('view', 'board'); else next.delete('view');
+    if (v === 'list') next.delete('view'); else next.set('view', v);
     setParams(next);
   };
 
@@ -258,6 +262,15 @@ export function TasksPage() {
           >
             {t('tasks.viewBoard')}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'timeline'}
+            className={`tasks-tab ${view === 'timeline' ? 'active' : ''}`}
+            onClick={() => setView('timeline')}
+          >
+            {t('tasks.viewTimeline')}
+          </button>
         </div>
       </header>
 
@@ -285,13 +298,15 @@ export function TasksPage() {
           >
             <ChevronLeftIcon size={14} />
           </button>
-          <button
-            type="button"
-            className={`tasks-tab ${month === 'all' ? 'active' : ''}`}
-            onClick={() => setMonth('all')}
-          >
-            {t('tasks.allMonths')}
-          </button>
+          {view !== 'timeline' && (
+            <button
+              type="button"
+              className={`tasks-tab ${month === 'all' ? 'active' : ''}`}
+              onClick={() => setMonth('all')}
+            >
+              {t('tasks.allMonths')}
+            </button>
+          )}
           <button
             type="button"
             className="tasks-tab tasks-month-step"
@@ -310,7 +325,7 @@ export function TasksPage() {
           <option value="">{t('tasks.allLabels')}</option>
           {labels.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
-        {month !== 'all' && (
+        {(month !== 'all' || view === 'timeline') && (
           <span className="tasks-month-title">
             {new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(cursor)}
           </span>
@@ -406,6 +421,14 @@ export function TasksPage() {
           selectMode={selectMode}
           selected={selected}
           onToggleSelect={toggleSelected}
+        />
+      ) : view === 'timeline' ? (
+        <TimelineView
+          tasks={visibleTasks.filter(tk => tk.due_date.slice(0, 7) === toKey(cursor).slice(0, 7))}
+          cursor={cursor}
+          today={today}
+          onOpen={setEditing}
+          onToggle={toggle}
         />
       ) : visibleTasks.length === 0 ? (
         <div className="tasks-empty">{t('tasks.noTasks')}</div>

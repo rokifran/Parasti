@@ -298,6 +298,7 @@ async function ensureSchema(db: D1Database) {
         title TEXT NOT NULL,
         due_date TEXT NOT NULL,
         due_time TEXT,
+        end_time TEXT,
         status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done', 'cancelled')),
         page_id TEXT,
         completed_at TEXT,
@@ -1776,7 +1777,7 @@ app.delete('/events/:id', async (c) => {
 
 const TASK_DUE_FILTERS = ['overdue', 'today', 'upcoming', 'actionable', 'all'];
 const TASK_STATUS_FILTERS = [...TASK_STATUSES, 'all'];
-const TASK_SELECT = 'SELECT id, title, due_date, due_time, status, priority, page_id, completed_at FROM tasks';
+const TASK_SELECT = 'SELECT id, title, due_date, due_time, end_time, status, priority, page_id, completed_at FROM tasks';
 
 function toTask(row: any, today: string) {
   return {
@@ -1784,6 +1785,7 @@ function toTask(row: any, today: string) {
     title: row.title,
     due_date: row.due_date,
     due_time: row.due_time ?? null,
+    end_time: row.end_time ?? null,
     status: row.status,
     priority: row.priority ?? 'normal',
     page_id: row.page_id ?? null,
@@ -1882,9 +1884,9 @@ app.post('/tasks', async (c) => {
 
   const id = crypto.randomUUID();
   await c.env.DB.prepare(
-    `INSERT INTO tasks (id, owner_user_id, title, due_date, due_time, status, priority, page_id)
-     VALUES (?, ?, ?, ?, ?, 'open', ?, ?)`
-  ).bind(id, user.id, v.value.title, v.value.due_date, v.value.due_time ?? null, v.value.priority ?? 'normal', pageId).run();
+    `INSERT INTO tasks (id, owner_user_id, title, due_date, due_time, end_time, status, priority, page_id)
+     VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?)`
+  ).bind(id, user.id, v.value.title, v.value.due_date, v.value.due_time ?? null, v.value.end_time ?? null, v.value.priority ?? 'normal', pageId).run();
 
   if (labelIds !== undefined) await replaceTaskLabels(c.env.DB, id, labelIds);
 
@@ -1905,7 +1907,7 @@ app.patch('/tasks/:id', async (c) => {
   if (!existing) return c.json({ error: 'Not found' }, 404);
 
   const body = await c.req.json().catch(() => null);
-  const v = validateTaskInput(body, true);
+  const v = validateTaskInput(body, true, existing);
   if ('error' in v) return c.json({ error: v.error }, 400);
   const lv = extractLabelIds((body || {}) as Record<string, unknown>);
   if ('error' in lv) return c.json({ error: lv.error }, 400);
@@ -1932,6 +1934,10 @@ app.patch('/tasks/:id', async (c) => {
   if (v.value.due_time !== undefined) {
     sets.push('due_time = ?');
     params.push(v.value.due_time);
+  }
+  if (v.value.end_time !== undefined) {
+    sets.push('end_time = ?');
+    params.push(v.value.end_time);
   }
   if (v.value.status !== undefined) {
     sets.push('status = ?');
@@ -2128,7 +2134,7 @@ app.get('/labels/:id/items', async (c) => {
   ).bind(id, user.id).all();
 
   const { results: taskRows } = await c.env.DB.prepare(
-    `SELECT t.id, t.title, t.due_date, t.due_time, t.status, t.priority, t.page_id, t.completed_at
+    `SELECT t.id, t.title, t.due_date, t.due_time, t.end_time, t.status, t.priority, t.page_id, t.completed_at
        FROM task_labels tl JOIN tasks t ON t.id = tl.task_id
        WHERE tl.label_id = ? AND t.owner_user_id = ?
        ORDER BY t.due_date ASC,

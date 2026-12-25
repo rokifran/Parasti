@@ -14,6 +14,7 @@ export interface TaskInput {
   title?: string;
   due_date?: string;
   due_time?: string | null;
+  end_time?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;
   page_id?: string | null;
@@ -61,8 +62,13 @@ export function addDays(ymd: string, n: number): string {
 
 // Validates the body of POST /tasks (partial = false) and PATCH /tasks/:id
 // (partial = true). Fields absent from the body are absent from `value`, which
-// is what makes PATCH partial.
-export function validateTaskInput(body: unknown, partial: boolean): TaskValidation {
+// is what makes PATCH partial. On PATCH the backends pass the existing row so
+// the end_time window can reconcile with the due_time already stored.
+export function validateTaskInput(
+  body: unknown,
+  partial: boolean,
+  existing?: { due_time?: string | null; end_time?: string | null } | null
+): TaskValidation {
   const b = (body || {}) as Record<string, unknown>;
   const value: TaskInput = {};
 
@@ -84,10 +90,33 @@ export function validateTaskInput(body: unknown, partial: boolean): TaskValidati
   if (!partial || b.due_time !== undefined) {
     if (b.due_time == null || b.due_time === '') {
       value.due_time = null;
+      // The window dies with its start (unless the request sets a new end).
+      if (b.end_time === undefined) value.end_time = null;
     } else if (typeof b.due_time === 'string' && isValidHm(b.due_time)) {
       value.due_time = b.due_time;
+      // A start moved past the stored end inverts the window; reject and let
+      // the caller adjust both fields together.
+      if (b.end_time === undefined && existing?.end_time && existing.end_time < b.due_time) {
+        return { error: 'End time is before start time' };
+      }
     } else {
       return { error: 'Invalid due time' };
+    }
+  }
+
+  // Window end (T24): strings of HH:MM compare correctly as text. The start of
+  // the window is due_time — from this request or, on PATCH, from the row
+  // being edited. Empty/null clears; absent = untouched.
+  if (!partial || b.end_time !== undefined) {
+    if (b.end_time == null || b.end_time === '') {
+      value.end_time = null;
+    } else if (typeof b.end_time === 'string' && isValidHm(b.end_time)) {
+      const due = b.due_time !== undefined ? b.due_time : existing?.due_time ?? null;
+      if (!due) return { error: 'End time requires a due time' };
+      if (b.end_time < due) return { error: 'End time is before start time' };
+      value.end_time = b.end_time;
+    } else {
+      return { error: 'Invalid end time' };
     }
   }
 

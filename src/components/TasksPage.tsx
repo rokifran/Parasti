@@ -65,6 +65,7 @@ export function TasksPage() {
     : new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1);
   const [dueDate, setDueDate] = useState(() => ymdIn(config.timezone));
   const [dueTime, setDueTime] = useState('');
+  const [endTime, setEndTime] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('normal');
   const [adding, setAdding] = useState(false);
 
@@ -139,10 +140,12 @@ export function TasksPage() {
         title: title.trim(),
         due_date: dueDate,
         due_time: dueTime || null,
+        end_time: dueTime && endTime ? endTime : null,
         priority,
       });
       setTitle('');
       setDueTime('');
+      setEndTime('');
       reload();
     } catch (err) {
       console.error('Failed to create task', err);
@@ -390,6 +393,13 @@ export function TasksPage() {
           value={dueTime}
           onChange={e => setDueTime(e.target.value)}
           aria-label={t('tasks.timeOptional')}
+        />
+        <input
+          type="time"
+          value={endTime}
+          onChange={e => setEndTime(e.target.value)}
+          disabled={!dueTime}
+          aria-label={t('tasks.endTime')}
         />
         <select
           value={priority}

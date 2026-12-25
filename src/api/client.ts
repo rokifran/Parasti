@@ -285,11 +285,11 @@ export const api = {
       const query = qs.toString();
       return request<{ tasks: Task[]; today: string; timezone: string }>(`/tasks${query ? `?${query}` : ''}`);
     },
-    create: (data: { title: string; due_date: string; due_time?: string | null; page_id?: string | null; priority?: TaskPriority; label_ids?: string[] }) =>
+    create: (data: { title: string; due_date: string; due_time?: string | null; end_time?: string | null; page_id?: string | null; priority?: TaskPriority; label_ids?: string[] }) =>
       request<{ task: Task }>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
     update: (
       id: string,
-      data: Partial<Pick<Task, 'title' | 'due_date' | 'due_time' | 'status' | 'priority' | 'page_id'>> & { label_ids?: string[] }
+      data: Partial<Pick<Task, 'title' | 'due_date' | 'due_time' | 'end_time' | 'status' | 'priority' | 'page_id'>> & { label_ids?: string[] }
     ) => request<{ task: Task }>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     remove: (id: string) => request<{ success: boolean }>(`/tasks/${id}`, { method: 'DELETE' }),
   },

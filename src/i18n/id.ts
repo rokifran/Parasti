@@ -598,6 +598,7 @@ export const id: Record<TranslationKey, string> = {
   'tasks.dueDate': 'Tanggal tenggat',
   'tasks.dueTime': 'Waktu',
   'tasks.timeOptional': 'Waktu (opsional)',
+  'tasks.endTime': 's.d. (opsional)',
   'tasks.status': 'Status',
   'tasks.statusOpen': 'Terbuka',
   'tasks.statusDone': 'Selesai',

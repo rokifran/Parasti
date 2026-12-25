@@ -22,6 +22,7 @@ export function TaskEditModal({ task, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(task.title);
   const [dueDate, setDueDate] = useState(task.due_date);
   const [dueTime, setDueTime] = useState(task.due_time ?? '');
+  const [endTime, setEndTime] = useState(task.end_time ?? '');
   const [status, setStatus] = useState<Task['status']>(task.status);
   const [priority, setPriority] = useState<Task['priority']>(task.priority ?? 'normal');
   const [labelIds, setLabelIds] = useState<string[]>(task.labels?.map(l => l.id) ?? []);
@@ -48,6 +49,7 @@ export function TaskEditModal({ task, onClose, onSaved }: Props) {
         title: title.trim(),
         due_date: dueDate,
         due_time: dueTime || null,
+        end_time: dueTime && endTime ? endTime : null,
         status,
         priority,
         label_ids: labelIds,
@@ -106,6 +108,10 @@ export function TaskEditModal({ task, onClose, onSaved }: Props) {
               <label className="event-modal-field">
                 <span>{t('tasks.timeOptional')}</span>
                 <input type="time" value={dueTime} onChange={e => setDueTime(e.target.value)} />
+              </label>
+              <label className="event-modal-field">
+                <span>{t('tasks.endTime')}</span>
+                <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} disabled={!dueTime} />
               </label>
               <label className="event-modal-field">
                 <span>{t('tasks.status')}</span>

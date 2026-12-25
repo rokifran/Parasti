@@ -597,6 +597,7 @@ export const en = {
   'tasks.dueDate': 'Due date',
   'tasks.dueTime': 'Time',
   'tasks.timeOptional': 'Time (optional)',
+  'tasks.endTime': 's/d (optional)',
   'tasks.status': 'Status',
   'tasks.statusOpen': 'Open',
   'tasks.statusDone': 'Done',

@@ -75,7 +75,11 @@ export function TimelineView({ tasks, cursor, today, onOpen, onToggle }: Props) 
                   {task.title}
                 </button>
                 {task.due_time && (
-                  <span className="timeline-chip-time">{hm(parseHm(task.due_time) ?? 0)}</span>
+                  <span className="timeline-chip-time">
+                    {task.end_time
+                      ? `${hm(parseHm(task.due_time) ?? 0)}–${hm(parseHm(task.end_time) ?? 0)}`
+                      : hm(parseHm(task.due_time) ?? 0)}
+                  </span>
                 )}
               </span>
             ))}

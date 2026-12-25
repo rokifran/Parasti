@@ -13,6 +13,8 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 export interface TaskInput {
   title?: string;
   due_date?: string;
+  start_date?: string | null;
+  end_date?: string | null;
   due_time?: string | null;
   end_time?: string | null;
   status?: TaskStatus;
@@ -63,11 +65,17 @@ export function addDays(ymd: string, n: number): string {
 // Validates the body of POST /tasks (partial = false) and PATCH /tasks/:id
 // (partial = true). Fields absent from the body are absent from `value`, which
 // is what makes PATCH partial. On PATCH the backends pass the existing row so
-// the end_time window can reconcile with the due_time already stored.
+// the end_time window and the date span can reconcile with what is stored.
 export function validateTaskInput(
   body: unknown,
   partial: boolean,
-  existing?: { due_time?: string | null; end_time?: string | null } | null
+  existing?: {
+    due_date?: string | null;
+    start_date?: string | null;
+    end_date?: string | null;
+    due_time?: string | null;
+    end_time?: string | null;
+  } | null
 ): TaskValidation {
   const b = (body || {}) as Record<string, unknown>;
   const value: TaskInput = {};
@@ -82,7 +90,53 @@ export function validateTaskInput(
   if (!partial || b.due_date !== undefined) {
     const dueDate = typeof b.due_date === 'string' ? b.due_date : '';
     if (!isValidYmd(dueDate)) return { error: 'Invalid due date' };
+    // The deadline must stay inside the stored span (T26): a due_date moved
+    // past the stored start or end would invert the bar; reject and let the
+    // caller widen the span together with the move.
+    if (partial) {
+      const start = b.start_date !== undefined ? b.start_date : existing?.start_date ?? null;
+      const end = b.end_date !== undefined ? b.end_date : existing?.end_date ?? null;
+      if (typeof start === 'string' && start && dueDate < start) return { error: 'Start date is after due date' };
+      if (typeof end === 'string' && end && dueDate > end) return { error: 'End date is before due date' };
+    }
     value.due_date = dueDate;
+  }
+
+  // Date span (T26): optional frame around the deadline for multi-day
+  // timeline bars. Empty/null clears (the bar collapses to due_date); absent =
+  // untouched on PATCH. Each side is checked against the effective due date —
+  // from this request or, on PATCH, from the row being edited — so the
+  // deadline always lies inside the span.
+  if (!partial || b.start_date !== undefined) {
+    if (b.start_date == null || b.start_date === '') {
+      value.start_date = null;
+    } else if (typeof b.start_date === 'string' && isValidYmd(b.start_date)) {
+      const due = b.due_date !== undefined ? b.due_date : existing?.due_date ?? null;
+      if (due && b.start_date > due) return { error: 'Start date is after due date' };
+      // A start moved past the stored end inverts the span; reject and let
+      // the caller adjust both sides together.
+      if (b.end_date === undefined && existing?.end_date && existing.end_date < b.start_date) {
+        return { error: 'Start date is after end date' };
+      }
+      value.start_date = b.start_date;
+    } else {
+      return { error: 'Invalid start date' };
+    }
+  }
+  if (!partial || b.end_date !== undefined) {
+    if (b.end_date == null || b.end_date === '') {
+      value.end_date = null;
+    } else if (typeof b.end_date === 'string' && isValidYmd(b.end_date)) {
+      const due = b.due_date !== undefined ? b.due_date : existing?.due_date ?? null;
+      if (due && b.end_date < due) return { error: 'End date is before due date' };
+      const start = b.start_date !== undefined ? b.start_date : existing?.start_date ?? null;
+      if (typeof start === 'string' && start && b.end_date < start) {
+        return { error: 'End date is before start date' };
+      }
+      value.end_date = b.end_date;
+    } else {
+      return { error: 'Invalid end date' };
+    }
   }
 
   // An explicit empty/null value clears the time; an absent key leaves it

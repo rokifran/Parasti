@@ -888,18 +888,22 @@ server.tool(
   {
     title: z.string().describe('Task title, 1-200 characters'),
     due_date: z.string().describe('Due date in YYYY-MM-DD format'),
+    startDate: z.string().optional().describe('Optional start date YYYY-MM-DD of the task span, on or before the due date. Omit to start on the due date.'),
+    endDate: z.string().optional().describe('Optional end date YYYY-MM-DD of the task span, on or after the due date. Omit to end on the due date.'),
     due_time: z.string().optional().describe('Optional start time in HH:MM (24h). Omit for an all-day task.'),
     endTime: z.string().optional().describe('Optional end time in HH:MM (24h), after the start time. Requires due_time. Omit for no end.'),
     pageId: z.string().optional().describe('Optional page ID to link the task to. The page must belong to the token owner (run list_pages to get IDs). Omit for an unlinked task.'),
     labelIds: labelIdsParam,
   },
-  async ({ title, due_date, due_time, endTime, pageId, labelIds }) => {
+  async ({ title, due_date, startDate, endDate, due_time, endTime, pageId, labelIds }) => {
     try {
       const res = await apiRequest<{ task: any }>('/api/tasks', {
         method: 'POST',
         body: JSON.stringify({
           title,
           due_date,
+          start_date: startDate?.trim() || null,
+          end_date: endDate?.trim() || null,
           due_time: due_time?.trim() || null,
           end_time: endTime?.trim() || null,
           page_id: pageId?.trim() || null,
@@ -907,6 +911,9 @@ server.tool(
         }),
       });
       const task = res.task;
+      const span = task.start_date || task.end_date
+        ? `, span ${task.start_date ?? task.due_date} → ${task.end_date ?? task.due_date}`
+        : '';
       const time = task.due_time
         ? ` at ${task.due_time}${task.end_time ? `–${task.end_time}` : ''}`
         : '';
@@ -915,7 +922,7 @@ server.tool(
         content: [
           {
             type: 'text',
-            text: `Created task "${task.title}" due ${task.due_date}${time}${linked} (ID: ${task.id})`,
+            text: `Created task "${task.title}" due ${task.due_date}${span}${time}${linked} (ID: ${task.id})`,
           },
         ],
       };
@@ -969,18 +976,22 @@ server.tool(
   {
     id: z.string().describe('ID of the task to update'),
     title: z.string().optional().describe('New title, 1-200 characters. Omit to keep the current one.'),
-    due_date: z.string().optional().describe('New due date in YYYY-MM-DD format. Omit to keep the current one.'),
+    due_date: z.string().optional().describe('New due date in YYYY-MM-DD format. Must stay inside the task span (see startDate/endDate). Omit to keep the current one.'),
+    startDate: z.string().optional().describe('New span start date YYYY-MM-DD, on or before the due date. Pass an empty string to clear it. Omit to keep the current one.'),
+    endDate: z.string().optional().describe('New span end date YYYY-MM-DD, on or after the due date. Pass an empty string to clear it. Omit to keep the current one.'),
     due_time: z.string().optional().describe('New start time in HH:MM (24h). Pass an empty string to clear the time (all-day task; also clears the end time). Omit to keep the current one.'),
     endTime: z.string().optional().describe('New end time in HH:MM (24h), after the start time. Requires a start time. Pass an empty string to clear it. Omit to keep the current one.'),
     status: z.enum(['open', 'done', 'cancelled']).optional().describe("New status. 'open' reopens a done or cancelled task, 'cancelled' abandons it. Omit to keep the current one."),
     pageId: z.string().optional().describe('Page ID to link the task to (must belong to the token owner). Pass an empty string to unlink. Omit to keep the current link.'),
     labelIds: labelIdsParam,
   },
-  async ({ id, title, due_date, due_time, endTime, status, pageId, labelIds }) => {
+  async ({ id, title, due_date, startDate, endDate, due_time, endTime, status, pageId, labelIds }) => {
     try {
       const body: Record<string, unknown> = {};
       if (title !== undefined) body.title = title;
       if (due_date !== undefined) body.due_date = due_date;
+      if (startDate !== undefined) body.start_date = startDate === '' ? null : startDate;
+      if (endDate !== undefined) body.end_date = endDate === '' ? null : endDate;
       // An empty string explicitly clears the time; the server treats it as null.
       if (due_time !== undefined) body.due_time = due_time === '' ? null : due_time;
       if (endTime !== undefined) body.end_time = endTime === '' ? null : endTime;
@@ -994,7 +1005,7 @@ server.tool(
           content: [
             {
               type: 'text',
-              text: 'Nothing to update: pass at least one of title, due_date, due_time, endTime, status, pageId, labelIds.',
+              text: 'Nothing to update: pass at least one of title, due_date, startDate, endDate, due_time, endTime, status, pageId, labelIds.',
             },
           ],
         };
@@ -1005,6 +1016,9 @@ server.tool(
         body: JSON.stringify(body),
       });
       const task = res.task;
+      const span = task.start_date || task.end_date
+        ? `, span ${task.start_date ?? task.due_date} → ${task.end_date ?? task.due_date}`
+        : '';
       const time = task.due_time
         ? ` at ${task.due_time}${task.end_time ? `–${task.end_time}` : ''}`
         : '';
@@ -1013,7 +1027,7 @@ server.tool(
         content: [
           {
             type: 'text',
-            text: `Updated task "${task.title}" (ID: ${task.id}): due ${task.due_date}${time}, status ${task.status}${linked}`,
+            text: `Updated task "${task.title}" (ID: ${task.id}): due ${task.due_date}${span}${time}, status ${task.status}${linked}`,
           },
         ],
       };

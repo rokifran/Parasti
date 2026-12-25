@@ -888,11 +888,12 @@ server.tool(
   {
     title: z.string().describe('Task title, 1-200 characters'),
     due_date: z.string().describe('Due date in YYYY-MM-DD format'),
-    due_time: z.string().optional().describe('Optional time in HH:MM (24h). Omit for an all-day task.'),
+    due_time: z.string().optional().describe('Optional start time in HH:MM (24h). Omit for an all-day task.'),
+    endTime: z.string().optional().describe('Optional end time in HH:MM (24h), after the start time. Requires due_time. Omit for no end.'),
     pageId: z.string().optional().describe('Optional page ID to link the task to. The page must belong to the token owner (run list_pages to get IDs). Omit for an unlinked task.'),
     labelIds: labelIdsParam,
   },
-  async ({ title, due_date, due_time, pageId, labelIds }) => {
+  async ({ title, due_date, due_time, endTime, pageId, labelIds }) => {
     try {
       const res = await apiRequest<{ task: any }>('/api/tasks', {
         method: 'POST',
@@ -900,12 +901,15 @@ server.tool(
           title,
           due_date,
           due_time: due_time?.trim() || null,
+          end_time: endTime?.trim() || null,
           page_id: pageId?.trim() || null,
           ...(labelIds !== undefined ? { label_ids: labelIds } : {}),
         }),
       });
       const task = res.task;
-      const time = task.due_time ? ` at ${task.due_time}` : '';
+      const time = task.due_time
+        ? ` at ${task.due_time}${task.end_time ? `–${task.end_time}` : ''}`
+        : '';
       const linked = task.page_id ? `, linked to page ${task.page_id}` : '';
       return {
         content: [
@@ -966,18 +970,20 @@ server.tool(
     id: z.string().describe('ID of the task to update'),
     title: z.string().optional().describe('New title, 1-200 characters. Omit to keep the current one.'),
     due_date: z.string().optional().describe('New due date in YYYY-MM-DD format. Omit to keep the current one.'),
-    due_time: z.string().optional().describe('New time in HH:MM (24h). Pass an empty string to clear the time (all-day task). Omit to keep the current one.'),
+    due_time: z.string().optional().describe('New start time in HH:MM (24h). Pass an empty string to clear the time (all-day task; also clears the end time). Omit to keep the current one.'),
+    endTime: z.string().optional().describe('New end time in HH:MM (24h), after the start time. Requires a start time. Pass an empty string to clear it. Omit to keep the current one.'),
     status: z.enum(['open', 'done', 'cancelled']).optional().describe("New status. 'open' reopens a done or cancelled task, 'cancelled' abandons it. Omit to keep the current one."),
     pageId: z.string().optional().describe('Page ID to link the task to (must belong to the token owner). Pass an empty string to unlink. Omit to keep the current link.'),
     labelIds: labelIdsParam,
   },
-  async ({ id, title, due_date, due_time, status, pageId, labelIds }) => {
+  async ({ id, title, due_date, due_time, endTime, status, pageId, labelIds }) => {
     try {
       const body: Record<string, unknown> = {};
       if (title !== undefined) body.title = title;
       if (due_date !== undefined) body.due_date = due_date;
       // An empty string explicitly clears the time; the server treats it as null.
       if (due_time !== undefined) body.due_time = due_time === '' ? null : due_time;
+      if (endTime !== undefined) body.end_time = endTime === '' ? null : endTime;
       if (status !== undefined) body.status = status;
       if (pageId !== undefined) body.page_id = pageId === '' ? null : pageId;
       if (labelIds !== undefined) body.label_ids = labelIds;
@@ -988,7 +994,7 @@ server.tool(
           content: [
             {
               type: 'text',
-              text: 'Nothing to update: pass at least one of title, due_date, due_time, status, pageId, labelIds.',
+              text: 'Nothing to update: pass at least one of title, due_date, due_time, endTime, status, pageId, labelIds.',
             },
           ],
         };
@@ -999,7 +1005,9 @@ server.tool(
         body: JSON.stringify(body),
       });
       const task = res.task;
-      const time = task.due_time ? ` at ${task.due_time}` : '';
+      const time = task.due_time
+        ? ` at ${task.due_time}${task.end_time ? `–${task.end_time}` : ''}`
+        : '';
       const linked = task.page_id ? `, linked to page ${task.page_id}` : ', unlinked';
       return {
         content: [

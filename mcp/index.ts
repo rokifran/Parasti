@@ -668,7 +668,7 @@ server.tool(
 // Tool: list_tasks
 server.tool(
   'list_tasks',
-  'List tasks in Parasti. Can work through overdue tasks and today\'s tasks, or list tasks in a due-date range with from/to (YYYY-MM-DD). "Today" follows the institution\'s TIMEZONE, not the server clock or the caller\'s timezone.',
+  'List tasks in Parasti. Can work through overdue tasks and today\'s tasks, or list tasks in a due-date range with from/to (YYYY-MM-DD). "Today" follows the institution\'s TIMEZONE, not the server clock or the caller\'s timezone. Each task includes its priority, labels, the time window (due_time → end_time, when set) and the date span (start_date → end_date, when the task stretches across days; both null = single-day task anchored on due_date).',
   {
     due: z.enum(['overdue', 'today', 'upcoming', 'actionable', 'all']).optional().describe('Bucket to list. "actionable" = overdue + today. Defaults to actionable, or to "all" when from/to is given. Ignored buckets still respect from/to when both are set.'),
     status: z.enum(['open', 'done', 'cancelled', 'all']).optional().describe('Status filter. Default: open for dated buckets, all when due is "all".'),

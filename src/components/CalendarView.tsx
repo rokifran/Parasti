@@ -281,7 +281,8 @@ function DayView({ cursor, events, tasks, now, onOpenEvent, onOpenTask, onToggle
     ...tasks
       .map(task => ({ kind: 'task' as const, item: task, start: parseHm(task.due_time) }))
       .filter((task): task is typeof task & { start: number } => task.start !== null)
-      .map(task => ({ ...task, end: task.start + 60 })),
+      // Window end (T24); the fixed 60-minute block is the no-end fallback.
+      .map(task => ({ ...task, end: parseHm(task.item.end_time) ?? task.start + 60 })),
   ]);
 
   const hourFmt = useMemo(() => new Intl.DateTimeFormat(language, { hour: 'numeric' }), [language]);

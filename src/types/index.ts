@@ -150,7 +150,10 @@ export interface Task {
   id: string;
   title: string;
   due_date: string;
+  start_date: string | null;
+  end_date: string | null;
   due_time: string | null;
+  end_time: string | null;
   status: 'open' | 'done' | 'cancelled';
   priority: TaskPriority;
   labels: Label[];

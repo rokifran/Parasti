@@ -65,6 +65,7 @@ export function TasksPage() {
     : new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1);
   const [dueDate, setDueDate] = useState(() => ymdIn(config.timezone));
   const [dueTime, setDueTime] = useState('');
+  const [endTime, setEndTime] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('normal');
   const [adding, setAdding] = useState(false);
 
@@ -100,7 +101,12 @@ export function TasksPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    const monthRange = month === 'all' ? {} : { from: `${month}-01`, to: `${month}-31` };
+    // Last calendar day of the cursor month — a hardcoded -31 sends ranges
+    // like 2026-02-31 on short months, which the API rejects with 400
+    // (isValidYmd), leaving every view empty whenever ?month= is set. Found
+    // while smoke-testing the T25 label filter on November.
+    const monthLast = String(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()).padStart(2, '0');
+    const monthRange = month === 'all' ? {} : { from: `${month}-01`, to: `${month}-${monthLast}` };
     const q =
       tab === 'done'
         ? { due: 'all', status: 'done', ...monthRange }
@@ -139,10 +145,12 @@ export function TasksPage() {
         title: title.trim(),
         due_date: dueDate,
         due_time: dueTime || null,
+        end_time: dueTime && endTime ? endTime : null,
         priority,
       });
       setTitle('');
       setDueTime('');
+      setEndTime('');
       reload();
     } catch (err) {
       console.error('Failed to create task', err);
@@ -391,6 +399,13 @@ export function TasksPage() {
           onChange={e => setDueTime(e.target.value)}
           aria-label={t('tasks.timeOptional')}
         />
+        <input
+          type="time"
+          value={endTime}
+          onChange={e => setEndTime(e.target.value)}
+          disabled={!dueTime}
+          aria-label={t('tasks.endTime')}
+        />
         <select
           value={priority}
           onChange={e => setPriority(e.target.value as TaskPriority)}
@@ -428,7 +443,6 @@ export function TasksPage() {
           cursor={cursor}
           today={today}
           onOpen={setEditing}
-          onToggle={toggle}
         />
       ) : visibleTasks.length === 0 ? (
         <div className="tasks-empty">{t('tasks.noTasks')}</div>

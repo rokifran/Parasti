@@ -537,96 +537,144 @@
   margin-left: 4px;
 }
 
-/* Timeline view (T23): month timeline as date-grouped agenda rows. Tokens
-   only; chips reuse the --block-color contract from CalendarView chips. */
+/* Timeline view (T23, reworked to the Notion database-timeline look): a
+   horizontal day ruler with task bars on their date. Tokens only; bars reuse
+   the --block-color contract from CalendarView chips. The month scrolls
+   horizontally inside the card; the day header and the today line stay
+   pinned to it. */
 
 .timeline-view {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   background: var(--bg-secondary);
-  overflow-y: auto;
+  overflow: auto;
+  max-height: 460px;
 }
 
-.timeline-group {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 12px;
+.timeline-canvas {
+  position: relative;
+}
+
+.timeline-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 44px;
+  background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
 }
 
-.timeline-group:last-child {
-  border-bottom: none;
+.timeline-dayhead {
+  position: absolute;
+  top: 0;
+  height: 44px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-left: 1px solid var(--border-color);
+  font-size: 10px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
 }
 
-.timeline-group-date {
-  flex: none;
-  width: 76px;
-  padding-top: 2px;
-  font-size: var(--fs-sm);
+.timeline-dayhead-dow {
+  line-height: 1;
+}
+
+.timeline-dayhead-num {
+  font-size: 12px;
+  line-height: 1;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
-.timeline-group-date--today {
+.timeline-dayhead--weekend .timeline-dayhead-dow,
+.timeline-dayhead--weekend .timeline-dayhead-num {
+  opacity: 0.6;
+}
+
+.timeline-dayhead--today .timeline-dayhead-dow {
   color: var(--accent);
   font-weight: 600;
 }
 
-.timeline-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-
-.timeline-chip {
+.timeline-dayhead--today .timeline-dayhead-num {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 2px 8px;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+}
+
+.timeline-body {
+  position: relative;
+}
+
+.timeline-daycol {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--border-color);
+  pointer-events: none;
+}
+
+.timeline-daycol:first-of-type {
+  border-left: none;
+}
+
+.timeline-daycol--weekend {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.timeline-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.timeline-bar {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--block-color, var(--accent)) 45%, var(--border-color));
   border-left: 3px solid var(--block-color, var(--accent));
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--block-color, var(--accent)) 14%, var(--bg-secondary));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--block-color, var(--accent)) 16%, var(--bg-secondary));
   color: var(--text-primary);
   font-size: 12px;
-}
-
-.timeline-chip input {
-  accent-color: var(--block-color, var(--accent));
-  flex: none;
-}
-
-.timeline-chip-title {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
+  font-weight: 500;
   cursor: pointer;
-  max-width: 240px;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.timeline-chip-title:hover {
-  text-decoration: underline;
+.timeline-bar:hover {
+  background: color-mix(in srgb, var(--block-color, var(--accent)) 26%, var(--bg-secondary));
 }
 
-.timeline-chip--done {
+.timeline-bar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline-bar--done {
   opacity: 0.55;
 }
 
-.timeline-chip--done .timeline-chip-title {
+.timeline-bar--done .timeline-bar-title {
   text-decoration: line-through;
-}
-
-.timeline-chip-time {
-  color: var(--text-secondary);
-  font-size: 11px;
 }
 
 .timeline-empty {

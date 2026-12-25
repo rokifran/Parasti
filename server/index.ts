@@ -1323,14 +1323,17 @@ app.delete('/api/events/:id', (req, res) => {
 
 const TASK_DUE_FILTERS = ['overdue', 'today', 'upcoming', 'actionable', 'all'];
 const TASK_STATUS_FILTERS = [...TASK_STATUSES, 'all'];
-const TASK_SELECT = 'SELECT id, title, due_date, due_time, status, priority, page_id, completed_at FROM tasks';
+const TASK_SELECT = 'SELECT id, title, due_date, start_date, end_date, due_time, end_time, status, priority, page_id, completed_at FROM tasks';
 
 function toTask(row: any, today: string) {
   return {
     id: row.id,
     title: row.title,
     due_date: row.due_date,
+    start_date: row.start_date ?? null,
+    end_date: row.end_date ?? null,
     due_time: row.due_time ?? null,
+    end_time: row.end_time ?? null,
     status: row.status,
     priority: row.priority ?? 'normal',
     page_id: row.page_id ?? null,
@@ -1425,9 +1428,9 @@ app.post('/api/tasks', (req, res) => {
 
   const id = crypto.randomUUID();
   db.prepare(
-    `INSERT INTO tasks (id, owner_user_id, title, due_date, due_time, status, priority, page_id)
-     VALUES (?, ?, ?, ?, ?, 'open', ?, ?)`
-  ).run(id, user.id, v.value.title, v.value.due_date, v.value.due_time ?? null, v.value.priority ?? 'normal', pageId);
+    `INSERT INTO tasks (id, owner_user_id, title, due_date, start_date, end_date, due_time, end_time, status, priority, page_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`
+  ).run(id, user.id, v.value.title, v.value.due_date, v.value.start_date ?? null, v.value.end_date ?? null, v.value.due_time ?? null, v.value.end_time ?? null, v.value.priority ?? 'normal', pageId);
 
   if (labelIds !== undefined) replaceTaskLabels(id, labelIds);
 
@@ -1446,7 +1449,7 @@ app.patch('/api/tasks/:id', (req, res) => {
     .get(id, user.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
 
-  const v = validateTaskInput(req.body, true);
+  const v = validateTaskInput(req.body, true, existing);
   if ('error' in v) return res.status(400).json({ error: v.error });
   const lv = extractLabelIds((req.body || {}) as Record<string, unknown>);
   if ('error' in lv) return res.status(400).json({ error: lv.error });
@@ -1470,9 +1473,21 @@ app.patch('/api/tasks/:id', (req, res) => {
     sets.push('due_date = ?');
     params.push(v.value.due_date);
   }
+  if (v.value.start_date !== undefined) {
+    sets.push('start_date = ?');
+    params.push(v.value.start_date);
+  }
+  if (v.value.end_date !== undefined) {
+    sets.push('end_date = ?');
+    params.push(v.value.end_date);
+  }
   if (v.value.due_time !== undefined) {
     sets.push('due_time = ?');
     params.push(v.value.due_time);
+  }
+  if (v.value.end_time !== undefined) {
+    sets.push('end_time = ?');
+    params.push(v.value.end_time);
   }
   if (v.value.status !== undefined) {
     sets.push('status = ?');
@@ -1672,7 +1687,7 @@ app.get('/api/labels/:id/items', (req, res) => {
   ).all(id, user.id);
 
   const taskRows: any[] = db.prepare(
-    `SELECT t.id, t.title, t.due_date, t.due_time, t.status, t.priority, t.page_id, t.completed_at
+    `SELECT t.id, t.title, t.due_date, t.start_date, t.end_date, t.due_time, t.end_time, t.status, t.priority, t.page_id, t.completed_at
        FROM task_labels tl JOIN tasks t ON t.id = tl.task_id
        WHERE tl.label_id = ? AND t.owner_user_id = ?
        ORDER BY t.due_date ASC,

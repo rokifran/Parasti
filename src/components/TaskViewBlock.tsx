@@ -176,7 +176,7 @@ export function TaskViewBlock({ block, onPropsChange }: Props) {
         <>
           {monthNav}
           <div className="task-view-body">
-            <TimelineView tasks={filtered} cursor={cursor} today={today} onOpen={setEditing} onToggle={toggle} />
+            <TimelineView tasks={filtered} cursor={cursor} today={today} onOpen={setEditing} />
           </div>
         </>
       ) : (

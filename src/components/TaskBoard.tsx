@@ -39,7 +39,9 @@ export function formatDue(task: Task, language: string): string {
   const date = isNaN(d.getTime())
     ? task.due_date
     : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(d);
-  return task.due_time ? `${date} · ${task.due_time}` : date;
+  return task.due_time
+    ? `${date} · ${task.due_time}${task.end_time ? `–${task.end_time}` : ''}`
+    : date;
 }
 
 export function TaskBoard({ tasks, today, onToggle, onOpen, onMove, moveError, selectMode = false, selected, onToggleSelect }: Props) {
